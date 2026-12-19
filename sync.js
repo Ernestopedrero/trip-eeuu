@@ -15,6 +15,7 @@
 
   const SECTION_LABELS = {
     itinerary: 'Itinerario',
+    placeTips: 'Recomendaciones',
     hotels: 'Hoteles',
     bookings: 'Reservas',
     checklist: 'Checklist',

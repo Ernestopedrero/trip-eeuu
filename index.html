@@ -235,7 +235,7 @@
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88%] flex flex-col">
       <div class="xmas-header-bg text-white px-4 py-3.5 flex items-center justify-between">
         <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">App Móvil &amp; Sync en Vivo · v6</p>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">App Móvil &amp; Sync en Vivo · v7</p>
           <h3 class="text-base font-extrabold">Compartir e Instalar App</h3>
         </div>
         <button onclick="closeShareModal()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold text-sm active:scale-90 transition">✕</button>
@@ -369,6 +369,33 @@
     </div>
   </div>
 
+  <!-- Group Recommendation / Tip Modal -->
+  <div id="tip-modal" class="hidden fixed inset-0 z-[1130] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onclick="if (event.target === this) closeTipModal()">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="xmas-header-bg text-white px-4 py-3.5 flex items-center justify-between">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">Sugerencia del Grupo</p>
+          <h3 id="tip-modal-place-name" class="text-sm font-extrabold truncate">Restaurante</h3>
+        </div>
+        <button type="button" onclick="closeTipModal()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold text-sm active:scale-90 transition shrink-0">✕</button>
+      </div>
+      <form onsubmit="saveGroupTipForm(event)" class="p-4 space-y-3">
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500">Tu nombre</label>
+          <input id="tip-author-input" type="text" placeholder="Ej: Carlos, Ana..." class="mt-0.5 w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500">Qué recomiendas pedir o tener en cuenta *</label>
+          <textarea id="tip-text-input" required rows="3" placeholder="Ej: Hay que pedir la pizza de burrata, ¡brutal! / Mejor reservar antes..." class="mt-0.5 w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></textarea>
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#c81e32] text-white text-xs font-extrabold active:scale-95 transition">💬 Guardar recomendación</button>
+          <button type="button" onclick="closeTipModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold active:scale-95 transition">Cancelar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MAIN CONTENT AREA -->
   <main class="relative flex-1 w-full overflow-hidden">
 
@@ -461,6 +488,21 @@
         <p id="sheet-notes" class="text-sm text-slate-700 mt-2.5 leading-relaxed bg-white/80 rounded-2xl p-3 border border-slate-200/70">
           Notas del lugar...
         </p>
+
+        <!-- Crowd Recommendation Box -->
+        <div id="sheet-tip-box" class="hidden mt-2.5 rounded-2xl bg-amber-50 border border-amber-200 p-3">
+          <div class="text-[11px] font-extrabold text-amber-900 mb-0.5">⭐ Qué recomienda la gente</div>
+          <p id="sheet-tip-text" class="text-xs text-amber-950 leading-relaxed"></p>
+        </div>
+
+        <!-- Group Recommendations -->
+        <div id="sheet-group-tips-wrap" class="mt-2.5 space-y-1.5">
+          <div id="sheet-group-tips" class="space-y-1.5"></div>
+          <button type="button" onclick="openTipModalFromSheet()" class="w-full py-2 px-3 rounded-xl bg-amber-100/80 border border-amber-200 text-amber-950 text-[11px] font-bold active:scale-95 transition flex items-center justify-center gap-1.5">
+            <span>💬</span>
+            <span>Añadir recomendación del grupo</span>
+          </button>
+        </div>
 
         <!-- Primary Google Maps Buttons -->
         <div class="grid grid-cols-2 gap-2 mt-3">
@@ -969,30 +1011,35 @@
       { id: 'club-smoke', name: 'Smoke Jazz Club', city: 'nyc', area: 'Upper West Side', lat: 40.8012, lng: -73.9682, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA 1 → 103 St', days: [], emoji: '🎷', notes: 'Club de jazz clásico en directo.' },
 
       // -------------------- HAMBURGUESERÍAS --------------------
-      { id: 'food-smashy', name: 'Smashy Burger', city: 'nyc', area: 'Manhattan', lat: 40.7282, lng: -73.9845, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA L → 1 Ave / 6 → Astor Pl', days: [], emoji: '🍔', notes: 'Smash burgers crujientes.' },
-      { id: 'food-shakeshack', name: 'Shake Shack (Madison Sq Park)', city: 'nyc', area: 'Flatiron / Varios', lat: 40.7415, lng: -73.9882, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA R/W/6 → 23 St', days: [], emoji: '🍔', notes: 'El clásico original de NYC.' },
-      { id: 'food-7thstreet', name: '7th Street Burger', city: 'nyc', area: 'East Village / Varios', lat: 40.7273, lng: -73.9873, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA 6 → Astor Pl / F → 2 Ave', days: [], emoji: '🍔', notes: 'Smash burgers sencillas y brutales.' },
+      { id: 'food-smashy', name: 'Smashy Burger', city: 'nyc', area: 'Manhattan', lat: 40.7282, lng: -73.9845, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA L → 1 Ave / 6 → Astor Pl', days: [], emoji: '🍔', notes: 'Smash burgers crujientes.', tip: 'Pide la Double Smash con queso americano, cebolla a la plancha y salsa de la casa + patatas crujientes.' },
+      { id: 'food-shakeshack', name: 'Shake Shack (Madison Sq Park)', city: 'nyc', area: 'Flatiron / Varios', lat: 40.7415, lng: -73.9882, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA R/W/6 → 23 St', days: [], emoji: '🍔', notes: 'El clásico original de NYC.', tip: 'La ShackBurger doble o la SmokeShack (con bacon y pimiento cherry) + Cheese Fries y batido de vainilla o chocolate.' },
+      { id: 'food-7thstreet', name: '7th Street Burger', city: 'nyc', area: 'East Village / Varios', lat: 40.7273, lng: -73.9873, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA 6 → Astor Pl / F → 2 Ave', days: [], emoji: '🍔', notes: 'Smash burgers sencillas y brutales.', tip: 'Carta cortísima y directa: Double Cheeseburger con cebollas caramelizadas y salsa secreta + Loaded Fries (con carne y salsa por encima).' },
 
       // -------------------- PIZZA E ITALIANA --------------------
-      { id: 'food-dollar', name: '$1.50 Fresh Pizza / 99 Cent Pizza', city: 'nyc', area: 'Midtown / Varios', lat: 40.7556, lng: -73.9874, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA 1/2/3/N/Q/R/W → Times Sq-42 St', days: [], emoji: '🍕', notes: 'Porciones rápidas y baratas estilo NYC.' },
-      { id: 'food-joes', name: "Joe's Pizza", city: 'nyc', area: 'Greenwich Village / Times Sq', lat: 40.7306, lng: -74.0021, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA A/B/C/D/E/F/M → W 4 St', days: [], emoji: '🍕', notes: 'La porción de pizza más mítica de NYC.' },
-      { id: 'food-lindustrie', name: "L'Industrie Pizzeria", city: 'nyc', area: 'Williamsburg / West Village', lat: 40.7116, lng: -73.9578, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA L → Bedford Ave / J/M → Marcy Ave', days: [], emoji: '🍕', notes: 'Prueba la slice de burrata.' },
-      { id: 'food-pasta', name: 'Pasta de Pasta', city: 'nyc', area: 'Manhattan', lat: 40.7295, lng: -73.9990, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA A/B/C/D/E/F/M → W 4 St', days: [], emoji: '🍝', notes: 'Pasta fresca italiana.' },
-      { id: 'food-gnocchi', name: 'Gnocchi on the 9th', city: 'nyc', area: 'East Village', lat: 40.7289, lng: -73.9871, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA 6 → Astor Pl', days: [], emoji: '🍝', notes: 'Famosos ñoquis artesanales al paso.' },
+      { id: 'food-dollar', name: '$1.50 Fresh Pizza / 99 Cent Pizza', city: 'nyc', area: 'Midtown / Varios', lat: 40.7556, lng: -73.9874, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA 1/2/3/N/Q/R/W → Times Sq-42 St', days: [], emoji: '🍕', notes: 'Porciones rápidas y baratas estilo NYC.', tip: 'Pide siempre la Cheese Slice recién salida del horno y ponle ajo en polvo, orégano y copos de chile en la barra.' },
+      { id: 'food-joes', name: "Joe's Pizza", city: 'nyc', area: 'Greenwich Village / Times Sq', lat: 40.7306, lng: -74.0021, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA A/B/C/D/E/F/M → W 4 St', days: [], emoji: '🍕', notes: 'La porción de pizza más mítica de NYC.', tip: 'La clásica Cheese Slice, Pepperoni o Fresh Mozzarella. El local original de Carmine St (Village) suele tener menos cola que el de Times Sq.' },
+      { id: 'food-lindustrie', name: "L'Industrie Pizzeria", city: 'nyc', area: 'Williamsburg / West Village', lat: 40.7116, lng: -73.9578, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA L → Bedford Ave / J/M → Marcy Ave', days: [], emoji: '🍕', notes: 'Una de las pizzerías mejor valoradas de todo NYC.', tip: 'Imprescindible la Burrata Slice (burrata fría sobre pizza caliente) y la Fig Jam & Bacon. También tienen un tiramisú muy recomendado.' },
+      { id: 'food-pasta', name: 'Pasta de Pasta', city: 'nyc', area: 'Manhattan', lat: 40.7295, lng: -73.9990, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA A/B/C/D/E/F/M → W 4 St', days: [], emoji: '🍝', notes: 'Pasta fresca italiana hecha al momento.', tip: 'La gente recomienda la pasta fresca al huevo con salsa Vodka, Cacio e Pepe o trufa; plato caliente perfecto para el frío de diciembre.' },
+      { id: 'food-gnocchi', name: 'Gnocchi on the 9th', city: 'nyc', area: 'East Village', lat: 40.7289, lng: -73.9871, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA 6 → Astor Pl', days: [], emoji: '🍝', notes: 'Famosos ñoquis artesanales en caja para llevar.', tip: 'El favorito viral es el de salsa Vodka (o Pesto) con bola de burrata encima y extra de parmesano. Ración muy generosa.' },
 
       // -------------------- RÁPIDA, CASUAL Y ÉTNICA --------------------
-      { id: 'food-chipotle', name: 'Chipotle', city: 'nyc', area: 'Midtown / Varios', lat: 40.7540, lng: -73.9860, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA 1/2/3/7/N/Q/R/W → Times Sq-42 St', days: [], emoji: '🌯', notes: 'Burritos y bowls rápidos.' },
-      { id: 'food-panda', name: 'Panda Express', city: 'nyc', area: 'Midtown / Varios', lat: 40.7501, lng: -73.9878, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA B/D/F/M/N/Q/R/W → 34 St-Herald Sq', days: [], emoji: '🥡', notes: 'Comida chino-americana rápida.' },
-      { id: 'food-tacos', name: 'Los Tacos N°1', city: 'nyc', area: 'Chelsea Market / Times Sq', lat: 40.7425, lng: -74.0059, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA A/C/E/L → 14 St-8 Ave', days: ['mie30'], emoji: '🌮', notes: 'Los mejores tacos de NYC.' },
-      { id: 'food-chinatown', name: 'Chinatown (Comida rápida/variada)', city: 'nyc', area: 'Chinatown', lat: 40.7158, lng: -73.9970, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA J/Z/N/Q/R/W/6 → Canal St', days: ['lun28'], emoji: '🥟', notes: 'Dumplings, baos y noodles baratos.' },
-      { id: 'food-pret', name: 'Pret A Manger', city: 'nyc', area: 'Midtown / Varios', lat: 40.7538, lng: -73.9810, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA 7/B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🥪', notes: 'Cafés y sándwiches rápidos.' },
-      { id: 'food-wholefoods', name: 'Whole Foods Market', city: 'nyc', area: 'Bryant Park / Varios', lat: 40.7541, lng: -73.9845, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🥗', notes: 'Buffet caliente y frío excelente.' },
-      { id: 'food-bagels', name: 'Broad Nosh Bagels', city: 'nyc', area: 'Midtown West / UWS', lat: 40.7667, lng: -73.9822, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA A/B/C/D/1 → 59 St-Columbus Cir', days: [], emoji: '🥯', notes: 'Bagels neoyorquinos recién hechos.' },
+      { id: 'food-chipotle', name: 'Chipotle', city: 'nyc', area: 'Midtown / Varios', lat: 40.7540, lng: -73.9860, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA 1/2/3/7/N/Q/R/W → Times Sq-42 St', days: [], emoji: '🌯', notes: 'Burritos y bowls rápidos.', tip: 'Truco de locales: pide Burrito Bowl (trae más cantidad) con tortilla aparte, doble arroz/frijoles gratis y pollo o barbacoa con salsa de maíz.' },
+      { id: 'food-panda', name: 'Panda Express', city: 'nyc', area: 'Midtown / Varios', lat: 40.7501, lng: -73.9878, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA B/D/F/M/N/Q/R/W → 34 St-Herald Sq', days: [], emoji: '🥡', notes: 'Comida chino-americana rápida.', tip: 'Pide el combo Plate: mitad Chow Mein y mitad arroz frito + Orange Chicken (el plato estrella) y Beijing Beef o Honey Walnut Shrimp.' },
+      { id: 'food-tacos', name: 'Los Tacos N°1', city: 'nyc', area: 'Chelsea Market / Times Sq', lat: 40.7425, lng: -74.0059, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA A/C/E/L → 14 St-8 Ave', days: ['mie30'], emoji: '🌮', notes: 'Los mejores tacos de NYC.', tip: 'Pide taco de Adobada (cerdo al pastor con piña) y Carne Asada en tortilla de maíz hecha a mano, "con todo" (guacamole, cebolla y cilantro). La quesadilla de adobada también arrasa.' },
+      { id: 'food-chinatown', name: 'Chinatown (Comida rápida/variada)', city: 'nyc', area: 'Chinatown', lat: 40.7158, lng: -73.9970, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA J/Z/N/Q/R/W/6 → Canal St', days: ['lun28'], emoji: '🥟', notes: 'Dumplings, baos y noodles baratos.', tip: 'Top recomendados por la gente: Pork Bun horneado en Mei Lai Wah, cerdo asado con arroz en Wah Fung No. 1 y soup dumplings en Joe\'s Shanghai (lleva algo de efectivo).' },
+      { id: 'food-pret', name: 'Pret A Manger', city: 'nyc', area: 'Midtown / Varios', lat: 40.7538, lng: -73.9810, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA 7/B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🥪', notes: 'Cafés y sándwiches rápidos.', tip: 'Muy útil para desayunos rápidos y económicos: croissant caliente, baguette de jamón/queso o sándwich de pollo con aguacate + café.' },
+      { id: 'food-wholefoods', name: 'Whole Foods Market', city: 'nyc', area: 'Bryant Park / Varios', lat: 40.7541, lng: -73.9845, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🥗', notes: 'Buffet caliente y frío excelente.', tip: 'Truco ahorro sin propinas: llénate una caja en el Hot Bar (mac & cheese, pollo, salmón o sushi) y sube a comer en las mesas con vistas a Bryant Park.' },
+      { id: 'food-bagels', name: 'Broad Nosh Bagels', city: 'nyc', area: 'Midtown West / UWS', lat: 40.7667, lng: -73.9822, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA A/B/C/D/1 → 59 St-Columbus Cir', days: [], emoji: '🥯', notes: 'Bagels neoyorquinos recién hechos.', tip: 'Pide un Everything Bagel tostado con crema de queso Scallion (cebollino) y salmón ahumado (Lox), o el mítico Bacon, Egg & Cheese (BEC) para empezar el día.' },
+
+      // -------------------- BOSTON: COMIDA Y DULCES RECOMENDADOS --------------------
+      { id: 'bos-mikes-pastry', name: "Mike's Pastry (North End)", city: 'boston', area: 'North End · Boston', lat: 42.3642, lng: -71.0542, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MBTA Orange/Green → Haymarket', days: ['jue24'], emoji: '🥐', notes: 'La pastelería italiana más famosa de Boston (ideal el día del Freedom Trail).', tip: 'Pide el cannoli clásico de ricotta con pepitas de chocolate o el de pistacho. Aceptan principalmente efectivo (cash) y suelen salir cajas para llevar.' },
+      { id: 'bos-quincy-market', name: 'Quincy Market (Lobster Roll & Chowder)', city: 'boston', area: 'Downtown / Faneuil Hall · Boston', lat: 42.3600, lng: -71.0550, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MBTA Blue/Orange → State / Haymarket', days: ['jue24'], emoji: '🦞', notes: 'Mercado cubierto histórico con decenas de puestos típicos de Nueva Inglaterra.', tip: 'Los dos clásicos obligatorios de Boston: sopa Clam Chowder servida dentro de un bol de pan (Boston Chowda Co.) y Lobster Roll caliente con mantequilla.' },
+      { id: 'bos-tatte', name: 'Tatte Bakery & Café', city: 'boston', area: 'Back Bay / Harvard Sq · Boston', lat: 42.3504, lng: -71.0764, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MBTA Green → Copley / Red → Harvard', days: ['mar22', 'mie23'], emoji: '☕', notes: 'Cafetería local preciosa con varios locales en Back Bay y Harvard Square.', tip: 'Súper recomendada para desayunar o merendar con frío: Shakshuka caliente, tostada de aguacate, croissant de pistacho y latte de vainilla o matcha.' },
 
       // -------------------- DULCES Y PASTELERÍAS --------------------
-      { id: 'sweet-levain', name: 'Levain Bakery', city: 'nyc', area: 'Upper West Side / NoHo', lat: 40.7799, lng: -73.9803, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA 1/2/3 → 72 St', days: [], emoji: '🍪', notes: 'Cookies gigantes famosas.' },
-      { id: 'sweet-krispy', name: 'Krispy Kreme (Times Square)', city: 'nyc', area: 'Times Square', lat: 40.7598, lng: -73.9848, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA N/R/W → 49 St / 1 → 50 St', days: [], emoji: '🍩', notes: '¡Truco! Si la luz roja ("Hot Light") está encendida, te dan un donut gratis.' },
-      { id: 'sweet-magnolia', name: 'Magnolia Bakery', city: 'nyc', area: 'West Village / Rockefeller', lat: 40.7357, lng: -74.0051, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA 1 → Christopher St / A/C/E → 14 St', days: [], emoji: '🧁', notes: 'Famosa por su Banana Pudding.' }
+      { id: 'sweet-levain', name: 'Levain Bakery', city: 'nyc', area: 'Upper West Side / NoHo', lat: 40.7799, lng: -73.9803, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA 1/2/3 → 72 St', days: [], emoji: '🍪', notes: 'Cookies gigantes famosas.', tip: 'La reina indiscutible es la Chocolate Chip Walnut (calentita y cremosa por dentro) y la Dark Chocolate Peanut Butter Chip. Son enormes: con 1 comparten 2 personas.' },
+      { id: 'sweet-krispy', name: 'Krispy Kreme (Times Square)', city: 'nyc', area: 'Times Square', lat: 40.7598, lng: -73.9848, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA N/R/W → 49 St / 1 → 50 St', days: [], emoji: '🍩', notes: 'Flagship gigante con cinta de fabricación en directo.', tip: 'Pide siempre la Original Glazed recién salida cuando la luz roja ("Hot Light") esté encendida: se deshace en la boca y muchas veces regalan una de prueba.' },
+      { id: 'sweet-magnolia', name: 'Magnolia Bakery', city: 'nyc', area: 'West Village / Rockefeller', lat: 40.7357, lng: -74.0051, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA 1 → Christopher St / A/C/E → 14 St', days: [], emoji: '🧁', notes: 'Pastelería icónica de NYC.', tip: 'Todo el mundo coincide: no compres solo cupcakes, pide el Classic Banana Pudding (el tamaño mediano da de sobra para 2 personas).' }
     ];
 
     // =========================================================================
@@ -1171,6 +1218,7 @@
     // =========================================================================
     const STORE_KEYS = {
       itinerary: 'navidad_eeuu_itinerary_v3',
+      placeTips: 'navidad_eeuu_placetips_v3',
       hotels: 'navidad_eeuu_hotels_v3',
       bookings: 'navidad_eeuu_bookings_v3',
       checklist: 'navidad_eeuu_checklist_v3',
@@ -1180,6 +1228,8 @@
     };
 
     let ITINERARY = JSON.parse(JSON.stringify(DEFAULT_ITINERARY));
+    let placeTipsData = {}; // { [placeId]: [{ id, author, text }] }
+    let activeTipPlaceId = null;
     let hotelsData = JSON.parse(JSON.stringify(DEFAULT_HOTELS));
     let bookingsData = [];
     let checklistData = [];
@@ -1259,6 +1309,11 @@
           const parsedIt = JSON.parse(it);
           if (Array.isArray(parsedIt) && parsedIt.length > 0) ITINERARY = parsedIt;
         }
+        const pt = localStorage.getItem(STORE_KEYS.placeTips);
+        if (pt) {
+          const parsedPt = JSON.parse(pt);
+          if (parsedPt && typeof parsedPt === 'object') placeTipsData = parsedPt;
+        }
         const h = localStorage.getItem(STORE_KEYS.hotels);
         if (h) hotelsData = JSON.parse(h);
         const b = localStorage.getItem(STORE_KEYS.bookings);
@@ -1280,6 +1335,7 @@
 
     const KEY_TO_SECTION = {
       [STORE_KEYS.itinerary]: 'itinerary',
+      [STORE_KEYS.placeTips]: 'placeTips',
       [STORE_KEYS.hotels]: 'hotels',
       [STORE_KEYS.bookings]: 'bookings',
       [STORE_KEYS.checklist]: 'checklist',
@@ -1649,6 +1705,15 @@
       document.getElementById('sheet-area').textContent = `${place.area} · ${place.city === 'boston' ? 'Boston' : 'Nueva York'}`;
       document.getElementById('sheet-metro-text').textContent = place.metro || 'Consultar Google Maps';
       document.getElementById('sheet-notes').textContent = place.notes;
+
+      const tipBox = document.getElementById('sheet-tip-box');
+      if (place.tip) {
+        document.getElementById('sheet-tip-text').textContent = place.tip;
+        tipBox.classList.remove('hidden');
+      } else {
+        tipBox.classList.add('hidden');
+      }
+      renderSheetGroupTips(place.id);
 
       const query = encodeURIComponent(`${place.name}, ${place.city === 'boston' ? 'Boston, MA' : 'New York, NY'}`);
       document.getElementById('sheet-gmaps-dir').href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
@@ -2107,7 +2172,8 @@
         if (exploreFilter !== 'all' && p.subcat !== exploreFilter) return false;
         if (exploreIndoorOnly && !p.indoor) return false;
         if (q) {
-          const text = `${p.name} ${p.area} ${p.notes} ${p.subcat || ''} ${p.metro || ''}`.toLowerCase();
+          const gTips = (placeTipsData[p.id] || []).map(t => `${t.author} ${t.text}`).join(' ');
+          const text = `${p.name} ${p.area} ${p.notes} ${p.tip || ''} ${gTips} ${p.subcat || ''} ${p.metro || ''}`.toLowerCase();
           return text.includes(q);
         }
         return true;
@@ -2150,10 +2216,26 @@
                 ${p.indoor ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-900">☔ Interior</span>` : ''}
               </div>
               <p class="text-xs text-slate-600 mt-1 leading-relaxed">${p.notes}</p>
+              ${p.tip ? `
+                <div class="mt-2 rounded-xl bg-amber-50 border border-amber-200/90 px-2.5 py-2 text-[11px] text-amber-950 leading-relaxed">
+                  <span class="font-extrabold text-amber-900">⭐ Qué recomienda la gente:</span> ${escapeHtml(p.tip)}
+                </div>
+              ` : ''}
+              ${(placeTipsData[p.id] && placeTipsData[p.id].length > 0) ? `
+                <div class="mt-1.5 space-y-1">
+                  ${placeTipsData[p.id].map(t => `
+                    <div class="flex items-start justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200/80 px-2.5 py-1.5 text-[11px] text-slate-700">
+                      <div class="leading-snug"><span class="font-bold text-slate-900">💬 ${escapeHtml(t.author)}:</span> ${escapeHtml(t.text)}</div>
+                      <button onclick="deleteGroupTip('${p.id}', '${t.id}')" class="text-slate-400 hover:text-red-600 font-bold text-[10px] shrink-0 px-0.5" title="Eliminar">✕</button>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
               <div class="mt-2 flex flex-wrap items-center gap-1.5">
                 <button onclick="focusPlaceOnMap('${p.id}')" class="px-2.5 py-1 rounded-lg bg-[#0f172a] text-white text-[11px] font-semibold active:scale-95 transition">📍 Mapa</button>
                 <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-white text-[11px] font-semibold active:scale-95 transition">🧭 Cómo llegar</a>
                 <button onclick="addPlaceToItinerary('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-200 text-[11px] font-bold active:scale-95 transition">📅 + Itinerario</button>
+                <button onclick="openTipModal('${p.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 text-[11px] font-bold active:scale-95 transition">💬 Sugerir</button>
               </div>
             </div>
           </div>
@@ -2475,6 +2557,7 @@
     function exportBackup() {
       const payload = {
         itinerary: ITINERARY,
+        placeTips: placeTipsData,
         hotels: hotelsData,
         bookings: bookingsData,
         checklist: checklistData,
@@ -2505,6 +2588,10 @@
         if (Array.isArray(parsed.itinerary) && parsed.itinerary.length > 0) {
           ITINERARY = parsed.itinerary;
           saveData(STORE_KEYS.itinerary, ITINERARY);
+        }
+        if (parsed.placeTips && typeof parsed.placeTips === 'object') {
+          placeTipsData = parsed.placeTips;
+          saveData(STORE_KEYS.placeTips, placeTipsData);
         }
         if (parsed.hotels) { hotelsData = parsed.hotels; saveData(STORE_KEYS.hotels, hotelsData); }
         if (parsed.bookings) { bookingsData = parsed.bookings; saveData(STORE_KEYS.bookings, bookingsData); }
@@ -2630,6 +2717,7 @@
           applySectionData: applyRemoteSectionData,
           getAllSnapshot: () => ({
             itinerary: ITINERARY,
+            placeTips: placeTipsData,
             hotels: hotelsData,
             bookings: bookingsData,
             checklist: checklistData,
@@ -2640,6 +2728,7 @@
           applyAllSnapshot: (parsed) => {
             if (!parsed || typeof parsed !== 'object') return;
             if (parsed.itinerary) applyRemoteSectionData('itinerary', parsed.itinerary);
+            if (parsed.placeTips) applyRemoteSectionData('placeTips', parsed.placeTips);
             if (parsed.hotels) applyRemoteSectionData('hotels', parsed.hotels);
             if (parsed.bookings) applyRemoteSectionData('bookings', parsed.bookings);
             if (parsed.checklist) applyRemoteSectionData('checklist', parsed.checklist);
@@ -2671,6 +2760,7 @@
     function getLocalSectionData(section) {
       switch (section) {
         case 'itinerary': return ITINERARY;
+        case 'placeTips': return placeTipsData;
         case 'hotels': return hotelsData;
         case 'bookings': return bookingsData;
         case 'checklist': return checklistData;
@@ -2691,6 +2781,14 @@
             renderItineraryContent();
             renderMapDayChips();
             if (selectedMapDay !== 'all') renderMapMarkers(false);
+          }
+          break;
+        case 'placeTips':
+          if (val && typeof val === 'object') {
+            placeTipsData = val;
+            saveData(STORE_KEYS.placeTips, placeTipsData, true);
+            renderExplore();
+            if (currentSheetPlace) renderSheetGroupTips(currentSheetPlace.id);
           }
           break;
         case 'hotels':
@@ -2924,6 +3022,93 @@
       }
       deferredInstallPrompt = null;
       document.getElementById('btn-pwa-install-native').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 13. GROUP RECOMMENDATIONS / PLACE TIPS (LIVE SYNCED)
+    // =========================================================================
+    function renderSheetGroupTips(placeId) {
+      const wrap = document.getElementById('sheet-group-tips-wrap');
+      const listEl = document.getElementById('sheet-group-tips');
+      if (!wrap || !listEl) return;
+      // Hide on custom hotel pin
+      if (!placeId || placeId.startsWith('hotel-')) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const tips = placeTipsData[placeId] || [];
+      if (tips.length === 0) {
+        listEl.innerHTML = '';
+        return;
+      }
+      listEl.innerHTML = tips.map(t => `
+        <div class="flex items-start justify-between gap-2 rounded-xl bg-white/90 border border-slate-200 px-3 py-2 text-xs text-slate-700">
+          <div class="leading-snug"><span class="font-bold text-slate-900">💬 ${escapeHtml(t.author)}:</span> ${escapeHtml(t.text)}</div>
+          <button onclick="deleteGroupTip('${placeId}', '${t.id}')" class="text-slate-400 hover:text-red-600 font-bold text-xs shrink-0 px-1" title="Eliminar">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function openTipModal(placeId) {
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+      activeTipPlaceId = placeId;
+      document.getElementById('tip-modal-place-name').textContent = place.name;
+      const savedName = window.ViajeSync ? window.ViajeSync.getState().userName : '';
+      document.getElementById('tip-author-input').value = savedName || '';
+      document.getElementById('tip-text-input').value = '';
+      document.getElementById('tip-modal').classList.remove('hidden');
+    }
+
+    function openTipModalFromSheet() {
+      if (currentSheetPlace && !currentSheetPlace.id.startsWith('hotel-')) {
+        openTipModal(currentSheetPlace.id);
+      }
+    }
+
+    function closeTipModal() {
+      document.getElementById('tip-modal').classList.add('hidden');
+      activeTipPlaceId = null;
+    }
+
+    function saveGroupTipForm(e) {
+      e.preventDefault();
+      if (!activeTipPlaceId) return;
+      const text = document.getElementById('tip-text-input').value.trim();
+      if (!text) return;
+      const author = document.getElementById('tip-author-input').value.trim() || 'Compañero';
+      if (window.ViajeSync && author !== 'Compañero') {
+        window.ViajeSync.setUserName(author);
+      }
+      if (!Array.isArray(placeTipsData[activeTipPlaceId])) {
+        placeTipsData[activeTipPlaceId] = [];
+      }
+      placeTipsData[activeTipPlaceId].unshift({
+        id: 'tip-' + Date.now(),
+        author,
+        text
+      });
+      const targetId = activeTipPlaceId;
+      saveData(STORE_KEYS.placeTips, placeTipsData);
+      closeTipModal();
+      renderExplore();
+      if (currentSheetPlace && currentSheetPlace.id === targetId) {
+        renderSheetGroupTips(targetId);
+      }
+      showToast('💬 Recomendación guardada');
+    }
+
+    function deleteGroupTip(placeId, tipId) {
+      if (!Array.isArray(placeTipsData[placeId])) return;
+      placeTipsData[placeId] = placeTipsData[placeId].filter(t => t.id !== tipId);
+      if (placeTipsData[placeId].length === 0) delete placeTipsData[placeId];
+      saveData(STORE_KEYS.placeTips, placeTipsData);
+      renderExplore();
+      if (currentSheetPlace && currentSheetPlace.id === placeId) {
+        renderSheetGroupTips(placeId);
+      }
+      showToast('Recomendación eliminada');
     }
   </script>
 </body>
