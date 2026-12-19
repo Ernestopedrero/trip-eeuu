@@ -1,0 +1,2530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Navidad EEUU" />
+  <meta name="description" content="Itinerario interactivo, mapa offline, reservas, checklist y gastos compartidos para nuestro viaje de Navidad a Boston y Nueva York." />
+  <meta property="og:title" content="🎄 Navidad en EEUU · Boston & NYC" />
+  <meta property="og:description" content="Abre el itinerario interactivo compartido, mapa, reservas y gastos del viaje. Instálala como App en tu móvil." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="./icons/icon-512.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <title>Navidad en EEUU · Boston &amp; NYC</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet 1.9.4 CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <style>
+    :root {
+      --ios-bg: #f2f2f7;
+      --xmas-navy: #0f172a;
+      --xmas-red: #c81e32;
+      --xmas-pine: #14532d;
+      --xmas-gold: #d4af37;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    @keyframes syncPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .sync-dot-live {
+      animation: syncPulse 2.2s infinite ease-in-out;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+      background-color: var(--ios-bg);
+      color: #1c1c1e;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* iOS Frosted Glass */
+    .ios-glass {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .ios-glass-dark {
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+
+    .xmas-header-bg {
+      background: linear-gradient(135deg, #0f172a 0%, #143326 52%, #4a101b 100%);
+    }
+
+    .pt-safe { padding-top: calc(var(--safe-top) + 10px); }
+    .pb-safe-tab { padding-bottom: calc(var(--safe-bottom) + 6px); }
+
+    /* Fullscreen Map */
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #e5e7eb;
+    }
+
+    /* Custom Pins */
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    .custom-pin-inner {
+      transform: rotate(45deg);
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .custom-pin.pin-active {
+      transform: rotate(-45deg) scale(1.26);
+      box-shadow: 0 8px 22px rgba(200, 30, 50, 0.55);
+      border-color: #fef08a;
+      z-index: 999 !important;
+    }
+
+    .hotel-pin {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      border: 2.5px solid #facc15;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+    }
+
+    /* GPS Pulsing Blue Dot */
+    .gps-dot-wrapper { position: relative; width: 22px; height: 22px; }
+    .gps-dot-core {
+      position: absolute; inset: 3px; background: #2563eb;
+      border: 2.5px solid #ffffff; border-radius: 50%;
+      box-shadow: 0 0 8px rgba(37, 99, 235, 0.65);
+    }
+    .gps-dot-pulse {
+      position: absolute; inset: -6px; border-radius: 50%;
+      background: rgba(37, 99, 235, 0.3);
+      animation: gpsPulse 2s infinite ease-out;
+    }
+    @keyframes gpsPulse {
+      0% { transform: scale(0.6); opacity: 0.9; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+
+    /* Bottom Sheet */
+    #bottom-sheet {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      transform: translateY(115%);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #bottom-sheet.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Toast Notification */
+    #toast {
+      transition: transform 0.26s ease, opacity 0.26s ease;
+      transform: translate(-50%, -20px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    .leaflet-control-attribution {
+      font-size: 9px !important;
+      background: rgba(255, 255, 255, 0.75) !important;
+      border-radius: 6px 0 0 0;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden select-none">
+
+  <!-- Toast Message Box -->
+  <div id="toast" class="fixed top-14 left-1/2 z-[1200] ios-glass-dark text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
+    Mensaje
+  </div>
+
+  <!-- Offline Status Pill -->
+  <div id="offline-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[1150] bg-amber-500 text-slate-950 text-[11px] font-extrabold px-3.5 py-1 rounded-full shadow-lg border border-amber-200 whitespace-nowrap">
+    📡 Modo offline · Se sincronizará al volver la red
+  </div>
+
+  <!-- PWA Update Banner -->
+  <div id="update-banner" class="hidden fixed bottom-20 left-3 right-3 z-[1150] ios-glass-dark text-white rounded-2xl px-4 py-3 shadow-2xl border border-amber-300/40 flex items-center justify-between gap-3">
+    <span class="text-xs font-semibold">✨ Nueva versión del itinerario lista</span>
+    <button onclick="applyAppUpdate()" class="px-3 py-1.5 rounded-xl bg-[#d4af37] text-slate-950 text-xs font-extrabold active:scale-95 transition shrink-0">Actualizar</button>
+  </div>
+
+  <!-- Share & Install App Modal -->
+  <div id="share-modal" class="hidden fixed inset-0 z-[1100] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onclick="if (event.target === this) closeShareModal()">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88dvh] flex flex-col">
+      <div class="xmas-header-bg text-white px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">App Móvil &amp; Sync en Vivo</p>
+          <h3 class="text-base font-extrabold">Compartir e Instalar App</h3>
+        </div>
+        <button onclick="closeShareModal()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold text-sm active:scale-90 transition">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3.5 overflow-y-auto">
+        <!-- Sync Status Card -->
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="modal-sync-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block shrink-0"></span>
+              <span id="modal-sync-status" class="text-xs font-extrabold text-slate-900">Modo local (sin nube)</span>
+            </div>
+            <p id="modal-sync-sub" class="text-[11px] text-slate-500 mt-0.5 truncate">Configura Firebase en Útiles para sync en tiempo real</p>
+          </div>
+          <button onclick="openSyncSettings()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-white text-[11px] font-bold shrink-0 active:scale-95 transition">⚙️ Sync</button>
+        </div>
+
+        <!-- Primary Share Actions -->
+        <div class="space-y-2">
+          <button onclick="shareTripNative()" class="w-full py-3 px-4 rounded-2xl bg-[#c81e32] text-white text-xs font-extrabold shadow-md active:scale-95 transition flex items-center justify-center gap-2">
+            <span>📲</span>
+            <span>Compartir con compañeros de viaje</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="shareTripWhatsApp()" class="py-2.5 px-3 rounded-xl bg-[#16a34a] text-white text-xs font-bold active:scale-95 transition flex items-center justify-center gap-1.5">
+              <span>💬</span>
+              <span>WhatsApp</span>
+            </button>
+            <button onclick="copyTripShareLink()" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-800 border border-slate-200 text-xs font-bold active:scale-95 transition flex items-center justify-center gap-1.5">
+              <span>🔗</span>
+              <span>Copiar enlace</span>
+            </button>
+          </div>
+          <p id="share-link-hint" class="text-[11px] text-slate-500 leading-snug text-center">
+            Quien abra el enlace entrará al itinerario y podrá añadirlo a su pantalla de inicio.
+          </p>
+        </div>
+
+        <!-- Install PWA Section -->
+        <div id="install-pwa-box" class="rounded-2xl bg-slate-900 text-white p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <img src="./icons/icon-192.png" alt="App Icon" class="w-9 h-9 rounded-xl border border-white/20" />
+              <div>
+                <h4 class="text-xs font-extrabold">Instalar como App móvil</h4>
+                <p class="text-[11px] text-white/70">Pantalla completa + uso sin internet</p>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-pwa-install-native" onclick="triggerNativeInstall()" class="hidden w-full py-2.5 rounded-xl bg-[#d4af37] text-slate-950 text-xs font-extrabold active:scale-95 transition">
+            ⬇️ Instalar App en este dispositivo
+          </button>
+
+          <div id="ios-install-guide" class="text-[11px] text-white/85 bg-white/10 rounded-xl p-2.5 space-y-1 leading-relaxed">
+            <p class="font-bold text-amber-300">📱 En iPhone (Safari):</p>
+            <p>1. Pulsa el botón <strong>Compartir</strong> (cuadro con flecha ⬆️) abajo.</p>
+            <p>2. Desliza y toca <strong>"Añadir a pantalla de inicio"</strong> ➕.</p>
+            <p class="font-bold text-emerald-300 pt-1">🤖 En Android (Chrome):</p>
+            <p>Pulsa el menú <strong>⋮</strong> arriba a la derecha → <strong>"Instalar aplicación"</strong>.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="relative flex-1 w-full overflow-hidden">
+
+    <!-- ==================== TAB 1: MAPA (GOOGLE MAPS) ==================== -->
+    <section id="tab-mapa" class="tab-panel absolute inset-0 w-full h-full flex flex-col">
+
+      <!-- Floating Top Controls -->
+      <div class="absolute top-0 left-0 right-0 z-[500] pt-safe px-3 pb-2 pointer-events-none flex flex-col gap-1.5">
+        <!-- Row 1: City Switcher & Google Maps Layer Switcher -->
+        <div class="flex items-center justify-between gap-2 pointer-events-auto">
+          <div class="ios-glass-dark p-1 rounded-full flex items-center shadow-lg border border-white/15">
+            <button id="btn-city-boston" onclick="setCity('boston')" class="px-3 py-1.5 rounded-full text-xs font-semibold transition-all text-white/80">
+              🎄 Boston
+            </button>
+            <button id="btn-city-nyc" onclick="setCity('nyc')" class="px-3 py-1.5 rounded-full text-xs font-semibold transition-all bg-[#c81e32] text-white shadow-sm">
+              🗽 NYC
+            </button>
+          </div>
+
+          <div class="ios-glass p-1 rounded-full flex items-center shadow-md border border-white/75">
+            <button id="layer-m" onclick="setGoogleLayer('m')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0f172a] text-white transition">Calles</button>
+            <button id="layer-y" onclick="setGoogleLayer('y')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-700 transition">Satélite</button>
+            <button id="layer-p" onclick="setGoogleLayer('p')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-700 transition">Terreno</button>
+          </div>
+        </div>
+
+        <!-- Row 2: Day Filter Chips -->
+        <div id="map-day-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5"></div>
+
+        <!-- Row 3: Category Filter Chips + Plan B Indoor -->
+        <div id="map-category-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto pb-0.5"></div>
+      </div>
+
+      <!-- Floating Right Controls: Share/Sync, Hotel, GPS, Reset -->
+      <div class="absolute right-3 bottom-24 z-[500] flex flex-col gap-2">
+        <button onclick="openShareModal()" aria-label="Compartir e instalar app" class="relative w-11 h-11 self-end rounded-full bg-[#c81e32] text-white shadow-lg border border-white/40 flex items-center justify-center text-base active:scale-90 transition" title="Compartir / Instalar App">
+          <span>🤝</span>
+          <span id="map-sync-dot" class="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-slate-300 border-2 border-white"></span>
+        </button>
+        <button onclick="openReturnToHotel()" aria-label="Volver al hotel" class="h-11 px-3 rounded-full bg-[#0f172a] text-white shadow-lg border border-amber-300/60 flex items-center justify-center gap-1.5 text-xs font-bold active:scale-90 transition" title="Volver al hotel">
+          <span>🏠</span>
+          <span class="hidden sm:inline">Hotel</span>
+        </button>
+        <button onclick="locateUser()" aria-label="Mi Ubicación GPS" class="w-11 h-11 self-end rounded-full ios-glass shadow-lg border border-white/80 flex items-center justify-center text-lg active:scale-90 transition" title="Mi ubicación GPS">
+          <span>🎯</span>
+        </button>
+        <button onclick="resetMapView()" aria-label="Centrar ciudad" class="w-11 h-11 self-end rounded-full ios-glass shadow-lg border border-white/80 flex items-center justify-center text-base active:scale-90 transition" title="Centrar mapa">
+          <span>🗺️</span>
+        </button>
+      </div>
+
+      <!-- Floating Route CTA (shown when a specific day is selected) -->
+      <div id="day-route-banner" class="hidden absolute bottom-4 left-3 right-16 z-[500]">
+        <a id="day-route-gmaps-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#1a73e8] text-white text-xs font-bold shadow-xl border border-white/25 active:scale-95 transition">
+          <span>🧭</span>
+          <span id="day-route-label">Abrir ruta del día en Google Maps</span>
+        </a>
+      </div>
+
+      <!-- Leaflet Map Container -->
+      <div id="map"></div>
+
+      <!-- Enriched Bottom Sheet (iOS Style) -->
+      <div id="bottom-sheet" class="absolute bottom-3 left-3 right-3 z-[600] ios-glass rounded-3xl shadow-2xl border border-white/85 p-4 max-h-[72vh] overflow-y-auto">
+        <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-3"></div>
+
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1.5">
+              <span id="sheet-cat-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold text-white bg-slate-800">Categoría</span>
+              <span id="sheet-indoor-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900">☔ Interior</span>
+              <span id="sheet-day-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">Día</span>
+              <span id="sheet-dist-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-800">📍 0 km</span>
+            </div>
+            <h3 id="sheet-title" class="text-lg font-bold text-slate-900 leading-tight">Nombre</h3>
+            <p id="sheet-area" class="text-xs font-medium text-slate-500 mt-0.5">Zona · Ciudad</p>
+          </div>
+
+          <button onclick="closeBottomSheet()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-slate-200/80 text-slate-600 flex items-center justify-center font-bold text-sm active:scale-90 transition shrink-0">
+            ✕
+          </button>
+        </div>
+
+        <!-- Offline Metro Guide -->
+        <div id="sheet-metro-box" class="mt-2.5 flex items-center gap-2 bg-slate-900 text-white rounded-xl px-3 py-2 text-xs font-semibold">
+          <span>🚇</span>
+          <span id="sheet-metro-text" class="leading-snug">Metro cercano</span>
+        </div>
+
+        <p id="sheet-notes" class="text-sm text-slate-700 mt-2.5 leading-relaxed bg-white/80 rounded-2xl p-3 border border-slate-200/70">
+          Notas del lugar...
+        </p>
+
+        <!-- Primary Google Maps Buttons -->
+        <div class="grid grid-cols-2 gap-2 mt-3">
+          <a id="sheet-gmaps-dir" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-[#1a73e8] text-white font-bold text-xs shadow-md active:scale-95 transition">
+            <span>🧭</span>
+            <span>Cómo llegar</span>
+          </a>
+          <a id="sheet-gmaps-place" href="#" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl bg-[#c81e32] text-white font-bold text-xs shadow-md active:scale-95 transition">
+            <span>📍</span>
+            <span>Ficha Google Maps</span>
+          </a>
+        </div>
+
+        <!-- Secondary Row: Apple Maps + Live Google Maps Embed Toggle -->
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <a id="sheet-apple-maps" href="#" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-[#0f172a] text-white font-semibold text-xs active:scale-95 transition">
+            <span></span>
+            <span>Apple Maps</span>
+          </a>
+          <button onclick="toggleLiveEmbed()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white border border-slate-300 text-slate-800 font-semibold text-xs active:scale-95 transition">
+            <span>🌐</span>
+            <span>Google Maps en vivo</span>
+          </button>
+        </div>
+
+        <!-- Expandable Live Google Maps Iframe -->
+        <div id="sheet-embed-container" class="hidden mt-3 rounded-2xl overflow-hidden border border-slate-300 shadow-inner bg-slate-100">
+          <iframe id="sheet-embed-iframe" class="w-full h-48 border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ITINERARIO ==================== -->
+    <section id="tab-itinerario" class="tab-panel hidden absolute inset-0 w-full h-full flex flex-col bg-[#f2f2f7]">
+      <header class="xmas-header-bg text-white pt-safe px-4 pb-3 shadow-md shrink-0">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-[#d4af37]">22 Dic – 5 Ene · Metro Offline</p>
+            <h1 class="text-2xl font-extrabold tracking-tight">Itinerario</h1>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="openShareModal()" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 border border-white/20 flex items-center gap-1 active:scale-95 transition">
+              <span class="header-sync-dot w-2 h-2 rounded-full bg-slate-300 inline-block"></span>
+              <span>Compartir</span>
+            </button>
+            <span id="itin-city-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-white/15 border border-white/20">🎄 Boston</span>
+          </div>
+        </div>
+        <div id="itinerary-days-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+      </header>
+      <div id="itinerary-content" class="flex-1 overflow-y-auto px-4 py-4 pb-24"></div>
+    </section>
+
+    <!-- ==================== TAB 3: EXPLORAR (COMER Y VER) ==================== -->
+    <section id="tab-explorar" class="tab-panel hidden absolute inset-0 w-full h-full flex flex-col bg-[#f2f2f7]">
+      <header class="xmas-header-bg text-white pt-safe px-4 pb-3 shadow-md shrink-0">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-[#d4af37]">Comer, Ver y Plan B</p>
+            <h1 class="text-2xl font-extrabold tracking-tight">Explorar</h1>
+          </div>
+          <span id="explore-count-badge" class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold">0 sitios</span>
+        </div>
+
+        <div class="relative mb-2">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+          <input id="explore-search" type="text" oninput="renderExplore()" placeholder="Buscar pizza, burgers, tiendas, clubs..." class="w-full bg-white/95 text-slate-900 placeholder-slate-400 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#d4af37]" />
+        </div>
+
+        <!-- Quick Action Row: GPS Sort + Indoor Filter -->
+        <div class="flex items-center gap-2">
+          <button id="btn-sort-gps" onclick="toggleSortByGPS()" class="flex-1 py-1.5 px-3 rounded-xl bg-white/15 border border-white/20 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <span>📍</span>
+            <span>Ordenar por cercanía</span>
+          </button>
+          <button id="btn-explore-indoor" onclick="toggleExploreIndoor()" class="py-1.5 px-3 rounded-xl bg-white/15 border border-white/20 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>☔</span>
+            <span>Solo Interior</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="explore-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-4 py-2.5 bg-[#f2f2f7] border-b border-slate-200/80 shrink-0"></div>
+      <div id="explore-list" class="flex-1 overflow-y-auto px-4 py-3 pb-24 space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: RESERVAS (WALLET + CHECKLIST) ==================== -->
+    <section id="tab-reservas" class="tab-panel hidden absolute inset-0 w-full h-full flex flex-col bg-[#f2f2f7]">
+      <header class="xmas-header-bg text-white pt-safe px-4 pb-3 shadow-md shrink-0">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-[#d4af37]">Billetes y Comprobaciones</p>
+            <h1 class="text-2xl font-extrabold tracking-tight">Reservas</h1>
+          </div>
+          <span id="checklist-percent-pill" class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold text-[#d4af37]">0% listo</span>
+        </div>
+
+        <!-- iOS Segmented Control -->
+        <div class="grid grid-cols-2 gap-1 bg-white/15 p-1 rounded-xl">
+          <button id="subtab-wallet-btn" onclick="switchReservasSubtab('wallet')" class="py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+            🎫 Mis Reservas
+          </button>
+          <button id="subtab-checklist-btn" onclick="switchReservasSubtab('checklist')" class="py-1.5 rounded-lg text-xs font-bold text-white/85 transition">
+            ✅ Checklist
+          </button>
+        </div>
+      </header>
+
+      <!-- Subtab A: Wallet -->
+      <div id="reservas-wallet-panel" class="flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-3">
+        <button onclick="toggleNewBookingForm()" class="w-full py-2.5 px-4 rounded-2xl bg-[#0f172a] text-white text-xs font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+          <span>＋</span>
+          <span>Añadir reserva (vuelo, entrada, restaurante...)</span>
+        </button>
+
+        <!-- Add Booking Form -->
+        <form id="new-booking-form" onsubmit="addBooking(event)" class="hidden bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2.5">
+          <h3 class="text-sm font-bold text-slate-900">Nueva Reserva</h3>
+          <input id="bk-title" required type="text" placeholder="Ej: Vuelo Iberia / Restaurante..." class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="bk-date" type="text" placeholder="Fecha y hora (ej: 27 Dic 19:00)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <input id="bk-code" type="text" placeholder="Localizador / Código" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="bk-price" type="text" placeholder="Precio (ej: $85)" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <select id="bk-status" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+              <option value="Pendiente">⏳ Pendiente</option>
+              <option value="Confirmada">✅ Confirmada</option>
+            </select>
+          </div>
+          <input id="bk-notes" type="text" placeholder="Notas (dirección, asiento, puerta...)" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="flex gap-2">
+            <button type="submit" class="flex-1 py-2 rounded-xl bg-[#c81e32] text-white text-xs font-bold">Guardar</button>
+            <button type="button" onclick="toggleNewBookingForm()" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">Cancelar</button>
+          </div>
+        </form>
+
+        <div id="wallet-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Subtab B: Checklist -->
+      <div id="reservas-checklist-panel" class="hidden flex-1 overflow-y-auto px-4 py-4 pb-24">
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 mb-3">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+            <span>Progreso del viaje</span>
+            <span id="checklist-fraction">0 de 0</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+            <div id="checklist-progress-bar" class="h-full bg-gradient-to-r from-[#c81e32] to-[#d4af37] rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <form onsubmit="addCustomTask(event)" class="bg-white rounded-2xl p-2 shadow-sm border border-slate-200/70 flex items-center gap-2 mb-3">
+          <input id="new-task-input" type="text" placeholder="Añadir recordatorio o tarea..." class="flex-1 text-sm bg-transparent px-2 py-1.5 text-slate-800 placeholder-slate-400 focus:outline-none" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#0f172a] text-white text-xs font-bold active:scale-95 transition shrink-0">+ Añadir</button>
+        </form>
+
+        <div id="checklist-items" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: ÚTILES (CALC + GASTOS + HOTELES + SYNC) ==================== -->
+    <section id="tab-utiles" class="tab-panel hidden absolute inset-0 w-full h-full flex flex-col bg-[#f2f2f7]">
+      <header class="xmas-header-bg text-white pt-safe px-4 pb-3 shadow-md shrink-0">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-widest text-[#d4af37]">Herramientas de Viaje</p>
+            <h1 class="text-2xl font-extrabold tracking-tight">Útiles</h1>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-white/15 text-xs font-bold">🇺🇸 USD ↔ EUR</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1 bg-white/15 p-1 rounded-xl">
+          <button id="util-calc-btn" onclick="switchUtilesSubtab('calc')" class="py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm transition">🧮 Calc EEUU</button>
+          <button id="util-gastos-btn" onclick="switchUtilesSubtab('gastos')" class="py-1.5 rounded-lg text-[11px] font-bold text-white/85 transition">💸 Gastos</button>
+          <button id="util-config-btn" onclick="switchUtilesSubtab('config')" class="py-1.5 rounded-lg text-[11px] font-bold text-white/85 transition">🏠 Hoteles/Sync</button>
+        </div>
+      </header>
+
+      <!-- Subtab 1: Calculadora EEUU -->
+      <div id="util-calc-panel" class="flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-3">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500">Importe de la cuenta (USD $)</label>
+            <input id="calc-amount" type="number" inputmode="decimal" step="0.01" placeholder="Ej: 45.00" oninput="recalcTip()" class="mt-1 w-full text-2xl font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#c81e32]" />
+          </div>
+
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500">Impuesto (Sales Tax)</label>
+            <div class="grid grid-cols-3 gap-1.5 mt-1">
+              <button onclick="setCalcTax(8.875)" id="tax-btn-8875" class="tax-btn py-2 rounded-xl text-xs font-bold bg-[#0f172a] text-white">NYC 8.875%</button>
+              <button onclick="setCalcTax(6.25)" id="tax-btn-625" class="tax-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Boston 6.25%</button>
+              <button onclick="setCalcTax(0)" id="tax-btn-0" class="tax-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">0% (Ya inc.)</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[11px] font-bold uppercase text-slate-500">Propina (Tip)</label>
+            <div class="grid grid-cols-5 gap-1.5 mt-1">
+              <button onclick="setCalcTip(0)" id="tip-btn-0" class="tip-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">0%</button>
+              <button onclick="setCalcTip(15)" id="tip-btn-15" class="tip-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">15%</button>
+              <button onclick="setCalcTip(18)" id="tip-btn-18" class="tip-btn py-2 rounded-xl text-xs font-bold bg-[#c81e32] text-white">18%</button>
+              <button onclick="setCalcTip(20)" id="tip-btn-20" class="tip-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">20%</button>
+              <button onclick="setCalcTip(22)" id="tip-btn-22" class="tip-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">22%</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-[11px] font-bold uppercase text-slate-500">Personas</label>
+              <div class="flex items-center gap-2 mt-1">
+                <button onclick="changeCalcPeople(-1)" class="w-9 h-9 rounded-xl bg-slate-200 font-bold text-slate-800">−</button>
+                <span id="calc-people" class="flex-1 text-center font-extrabold text-base">2</span>
+                <button onclick="changeCalcPeople(1)" class="w-9 h-9 rounded-xl bg-slate-200 font-bold text-slate-800">+</button>
+              </div>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold uppercase text-slate-500">Cambio 1$ → €</label>
+              <input id="calc-rate" type="number" step="0.01" value="0.95" oninput="saveExchangeRate()" class="mt-1 w-full text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-center" />
+            </div>
+          </div>
+
+          <!-- Result Box -->
+          <div class="bg-slate-900 text-white rounded-2xl p-4 space-y-2">
+            <div class="flex justify-between text-xs text-white/70">
+              <span>Tax + Propina:</span>
+              <span id="calc-extras">$0.00</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-semibold text-amber-300">TOTAL FINAL</span>
+              <div class="text-right">
+                <div id="calc-total-usd" class="text-2xl font-extrabold">$0.00</div>
+                <div id="calc-total-eur" class="text-sm font-bold text-emerald-400">≈ 0.00 €</div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-white/15 flex items-center justify-between text-xs">
+              <span class="text-white/80">Por persona:</span>
+              <span id="calc-per-person" class="font-extrabold text-amber-300">$0.00 (0.00 €)</span>
+            </div>
+          </div>
+
+          <button onclick="saveCalcToExpenses()" class="w-full py-2.5 rounded-2xl bg-[#1a73e8] text-white text-xs font-bold shadow-md active:scale-95 transition">
+            💸 Guardar este importe en Gastos
+          </button>
+        </div>
+      </div>
+
+      <!-- Subtab 2: Control de Gastos -->
+      <div id="util-gastos-panel" class="hidden flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-3">
+        <!-- Summary Card -->
+        <div class="bg-slate-900 text-white rounded-3xl p-4 shadow-md">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-amber-300 font-bold">Total Gastado</p>
+              <div id="exp-total-usd" class="text-2xl font-extrabold mt-0.5">$0.00</div>
+              <div id="exp-total-eur" class="text-sm font-bold text-emerald-400">≈ 0.00 €</div>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] text-white/70">Media / día (15d)</p>
+              <p id="exp-avg-day" class="text-sm font-bold text-white">0.00 €</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Expense Form -->
+        <form onsubmit="addExpense(event)" class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200 space-y-2">
+          <h3 class="text-xs font-bold uppercase text-slate-500">Nuevo Gasto</h3>
+          <input id="exp-title" required type="text" placeholder="Concepto (ej: Cena Shake Shack, Metro...)" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          <div class="grid grid-cols-3 gap-2">
+            <input id="exp-usd" required type="number" step="0.01" placeholder="USD $" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2" />
+            <select id="exp-cat" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2 py-2">
+              <option value="🍔 Comida">🍔 Comida</option>
+              <option value="🚇 Transporte">🚇 Transporte</option>
+              <option value="🎟️ Entradas">🎟️ Entradas</option>
+              <option value="🛍️ Compras">🛍️ Compras</option>
+              <option value="🏨 Hotel">🏨 Hotel</option>
+              <option value="✨ Otros">✨ Otros</option>
+            </select>
+            <input id="exp-people" type="number" min="1" value="1" placeholder="Pers." class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2" title="Dividir entre personas" />
+          </div>
+          <button type="submit" class="w-full py-2 rounded-xl bg-[#c81e32] text-white text-xs font-bold active:scale-95 transition">+ Añadir Gasto</button>
+        </form>
+
+        <div id="expenses-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Subtab 3: Hoteles & Sincronización JSON -->
+      <div id="util-config-panel" class="hidden flex-1 overflow-y-auto px-4 py-4 pb-24 space-y-3.5">
+        <!-- Hotels Config -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h3 class="text-sm font-extrabold text-slate-900">🏠 Configurar Hoteles (Pin y "Volver al hotel")</h3>
+
+          <!-- Boston Hotel -->
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">🎄 Hotel Boston</span>
+              <button type="button" onclick="presetHotel('boston', 'Back Bay', 42.3490, -71.0785)" class="text-[10px] font-bold text-blue-600">Preset Back Bay</button>
+            </div>
+            <input id="hotel-bos-name" type="text" placeholder="Nombre del hotel en Boston" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2" />
+            <input id="hotel-bos-addr" type="text" placeholder="Dirección exacta" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="hotel-bos-lat" type="number" step="any" placeholder="Latitud" class="text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-1.5" />
+              <input id="hotel-bos-lng" type="number" step="any" placeholder="Longitud" class="text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-1.5" />
+            </div>
+          </div>
+
+          <!-- NYC Hotel -->
+          <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">🗽 Hotel Nueva York</span>
+              <div class="flex gap-2">
+                <button type="button" onclick="presetHotel('nyc', 'Midtown', 40.7549, -73.9840)" class="text-[10px] font-bold text-blue-600">Midtown</button>
+                <button type="button" onclick="presetHotel('nyc', 'LIC Queens', 40.7489, -73.9380)" class="text-[10px] font-bold text-blue-600">LIC Queens</button>
+              </div>
+            </div>
+            <input id="hotel-nyc-name" type="text" placeholder="Nombre del hotel en NYC" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2" />
+            <input id="hotel-nyc-addr" type="text" placeholder="Dirección exacta" class="w-full text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-2" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="hotel-nyc-lat" type="number" step="any" placeholder="Latitud" class="text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-1.5" />
+              <input id="hotel-nyc-lng" type="number" step="any" placeholder="Longitud" class="text-xs bg-white border border-slate-200 rounded-xl px-2.5 py-1.5" />
+            </div>
+          </div>
+
+          <button onclick="saveHotelsConfig()" class="w-full py-2.5 rounded-2xl bg-[#0f172a] text-white text-xs font-bold active:scale-95 transition">
+            💾 Guardar Hoteles en el Mapa
+          </button>
+        </div>
+
+        <!-- Live Cloud Sync & Sharing Hub -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-slate-900">☁️ Sync en Vivo con Compañeros</h3>
+            <span id="sync-status-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">
+              <span id="sync-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="sync-status-text">Solo local</span>
+            </span>
+          </div>
+
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Conecta una sala compartida gratuita (Firebase) para que <strong>reservas, gastos, checklist, favoritos y hoteles</strong> se actualicen automáticamente en el móvil de todos.
+          </p>
+
+          <div class="space-y-2">
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500">Tu nombre (para ver quién edita)</label>
+              <input id="sync-user-name" type="text" placeholder="Ej: Carlos, Ana, Mamá..." oninput="handleSyncUserNameInput(this.value)" class="mt-0.5 w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500">Código de sala del viaje</label>
+              <div class="flex gap-1.5 mt-0.5">
+                <input id="sync-room-code" type="text" placeholder="Ej: NAVIDAD-EEUU-2026" class="flex-1 text-xs font-mono uppercase bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+                <button type="button" onclick="randomizeRoomCode()" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-bold active:scale-95 transition" title="Generar código privado">🎲</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[10px] font-bold uppercase text-slate-500">URL Firebase Realtime Database (gratis)</label>
+              <input id="sync-db-url" type="url" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" class="mt-0.5 w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="connectCloudSync()" class="py-2.5 rounded-xl bg-[#0f172a] text-white text-xs font-bold active:scale-95 transition">☁️ Conectar Sync</button>
+            <button onclick="openShareModal()" class="py-2.5 rounded-xl bg-[#c81e32] text-white text-xs font-bold active:scale-95 transition">📲 Compartir App</button>
+          </div>
+
+          <div id="sync-connected-actions" class="hidden flex items-center justify-between pt-1 border-t border-slate-100">
+            <button onclick="ViajeSync.forceSync()" class="text-xs font-bold text-[#1a73e8] active:scale-95 transition">🔄 Sincronizar ahora</button>
+            <button onclick="disconnectCloudSync()" class="text-xs font-semibold text-slate-400 hover:text-red-600">Desconectar nube</button>
+          </div>
+
+          <details class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-600">
+            <summary class="font-bold text-slate-800 cursor-pointer">❓ Cómo activar el sync gratis en 2 minutos</summary>
+            <ol class="list-decimal pl-4 mt-2 space-y-1 text-[11px] leading-relaxed">
+              <li>Entra en <strong>console.firebase.google.com</strong> y crea un proyecto gratis (plan Spark).</li>
+              <li>Ve a <strong>Build → Realtime Database → Create Database</strong> (modo test).</li>
+              <li>Copia la URL <code>https://...firebasedatabase.app</code> y pégala arriba.</li>
+              <li>Pulsa <strong>Conectar Sync</strong> y luego <strong>Compartir App</strong>: el enlace mágico conectará el móvil de tus acompañantes automáticamente.</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- Fallback Manual JSON Backup -->
+        <details class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200">
+          <summary class="text-sm font-extrabold text-slate-900 cursor-pointer">📦 Respaldo / Importación manual JSON</summary>
+          <div class="space-y-2.5 mt-3">
+            <p class="text-xs text-slate-600">Respaldo sin nube: copia o importa los datos manualmente en formato JSON.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="exportBackup()" class="py-2.5 rounded-xl bg-[#1a73e8] text-white text-xs font-bold active:scale-95 transition">📋 Copiar Backup</button>
+              <button onclick="importBackup()" class="py-2.5 rounded-xl bg-[#14532d] text-white text-xs font-bold active:scale-95 transition">📥 Importar JSON</button>
+            </div>
+            <textarea id="sync-json-area" rows="3" placeholder="Pega aquí el JSON recibido para importar..." class="w-full text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-xl p-2.5 focus:outline-none"></textarea>
+          </div>
+        </details>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== iOS BOTTOM TAB BAR (5 TABS) ==================== -->
+  <nav class="ios-glass border-t border-slate-200/90 px-1.5 pt-1.5 pb-safe-tab grid grid-cols-5 gap-0.5 z-[700] shrink-0">
+    <button onclick="switchTab('mapa')" id="nav-mapa" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-[#c81e32] transition">
+      <span class="text-lg leading-none mb-0.5">🗺️</span>
+      <span class="text-[10px] font-bold">Mapa</span>
+    </button>
+    <button onclick="switchTab('itinerario')" id="nav-itinerario" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+      <span class="text-lg leading-none mb-0.5">📅</span>
+      <span class="text-[10px] font-semibold">Itinerario</span>
+    </button>
+    <button onclick="switchTab('explorar')" id="nav-explorar" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+      <span class="text-lg leading-none mb-0.5">🧭</span>
+      <span class="text-[10px] font-semibold">Explorar</span>
+    </button>
+    <button onclick="switchTab('reservas')" id="nav-reservas" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+      <span class="text-lg leading-none mb-0.5">🎫</span>
+      <span class="text-[10px] font-semibold">Reservas</span>
+    </button>
+    <button onclick="switchTab('utiles')" id="nav-utiles" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 transition">
+      <span class="text-lg leading-none mb-0.5">🧮</span>
+      <span class="text-[10px] font-semibold">Útiles</span>
+    </button>
+  </nav>
+
+  <script src="./sync-config.js"></script>
+  <script src="./sync.js"></script>
+  <script>
+    // =========================================================================
+    // 1. CATEGORIES & PLACES (WITH INDOOR FLAG + OFFLINE METRO GUIDE)
+    // =========================================================================
+    const CATEGORY_META = {
+      monumento: { label: 'Monumentos y Parques', color: '#1d4ed8', emoji: '🏛️' },
+      tienda:    { label: 'Tiendas',              color: '#9333ea', emoji: '🛍️' },
+      comida:    { label: 'Comida',               color: '#ea580c', emoji: '🍔' },
+      dulces:    { label: 'Dulces y Pastelerías', color: '#db2777', emoji: '🍪' },
+      rooftop:   { label: 'Vistas y Rooftops',    color: '#0f766e', emoji: '🏙️' },
+      noche:     { label: 'Fiesta, Clubs y Otros',color: '#be123c', emoji: '🍸' }
+    };
+
+    const PLACES = [
+      // -------------------- BOSTON --------------------
+      { id: 'bos-public-garden', name: 'Boston Public Garden', city: 'boston', area: 'Back Bay / Downtown', lat: 42.3541, lng: -71.0704, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MBTA Green Line → Arlington', days: ['mar22', 'vie25'], emoji: '🎄', notes: 'Iluminado de noche el día 22 (salir desde 17:00) y paseo tranquilo sin horarios el 25.' },
+      { id: 'bos-common', name: 'Boston Common', city: 'boston', area: 'Downtown', lat: 42.3550, lng: -71.0656, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MBTA Red/Green Line → Park Street', days: ['mar22', 'jue24', 'vie25'], emoji: '❄️', notes: 'Parque central iluminado. Inicio del Freedom Trail el jueves 24.' },
+      { id: 'bos-newbury', name: 'Newbury Street & Back Bay', city: 'boston', area: 'Back Bay', lat: 42.3501, lng: -71.0785, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MBTA Green Line → Copley / Hynes', days: ['mar22'], emoji: '🛍️', notes: 'Tiendas abiertas por la tarde-noche el día 22 y cena por Back Bay.' },
+      { id: 'bos-harvard', name: 'Harvard University & Square', city: 'boston', area: 'Cambridge', lat: 42.3744, lng: -71.1169, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MBTA Red Line → Harvard', days: ['mie23'], emoji: '🎓', notes: '9:30-10:00 Red Line a Harvard Square. Yard, estatua John Harvard, Widener Library y museos. Comida en Harvard Square.' },
+      { id: 'bos-bpl', name: 'Boston Public Library', city: 'boston', area: 'Back Bay (Copley Sq)', lat: 42.3496, lng: -71.0783, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MBTA Green Line → Copley', days: ['mie23'], emoji: '📚', notes: 'Patio interior y Bates Hall. ¡Cierra pronto, llega antes de las 16:00!' },
+      { id: 'bos-christian-science', name: 'Christian Science Plaza', city: 'boston', area: 'Back Bay', lat: 42.3444, lng: -71.0846, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MBTA Green Line E → Symphony / Prudential', days: ['mie23'], emoji: '💧', notes: 'A 10 min andando de la BPL, con su piscina reflectante. Cena libre por la zona.' },
+      { id: 'bos-freedom-trail', name: 'The Freedom Trail & North End', city: 'boston', area: 'Downtown -> North End', lat: 42.3647, lng: -71.0542, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MBTA Orange/Green → Haymarket', days: ['jue24'], emoji: '🧱', notes: 'Mañana Nochebuena desde Boston Common hasta North End (exterior). Comida italiana y cannoli.' },
+      { id: 'bos-piers-park', name: 'Piers Park (Skyline)', city: 'boston', area: 'East Boston', lat: 42.3636, lng: -71.0365, cat: 'rooftop', subcat: 'Rooftops', indoor: false, metro: 'MBTA Blue Line → Maverick', days: ['jue24'], emoji: '🌅', notes: '15:00-16:30: Blue Line hasta Maverick para el atardecer con el skyline.' },
+      { id: 'bos-beacon-hill', name: 'Beacon Hill & Acorn Street', city: 'boston', area: 'Beacon Hill', lat: 42.3578, lng: -71.0695, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MBTA Red Line → Charles/MGH', days: ['vie25'], emoji: '📸', notes: 'Mañana de Navidad: calles empedradas vacías y buena luz para fotos.' },
+      { id: 'bos-south-station', name: 'Boston South Station', city: 'boston', area: 'Downtown', lat: 42.3519, lng: -71.0552, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MBTA Red Line → South Station', days: ['sab26'], emoji: '🚆', notes: 'Sábado 26: tren Amtrak 13:40 -> llegada 17:52 a NYC.' },
+
+      // -------------------- NEW YORK: MONUMENTOS, PARQUES Y BARRIOS --------------------
+      { id: 'nyc-penn-station', name: 'Penn Station (Amtrak BOS ↔ NYC)', city: 'nyc', area: 'Midtown West', lat: 40.7506, lng: -73.9935, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA 1/2/3/A/C/E → 34 St-Penn Station', days: ['sab26', 'mar5'], emoji: '🚆', notes: 'Llegada sáb 26 a las 17:52 (cuenta 1.5-2h instalarte). Vuelta mar 5: tren 11:00 a 15:28.' },
+      { id: 'nyc-times-square', name: 'Times Square y Broadway', city: 'nyc', area: 'Midtown', lat: 40.7580, lng: -73.9855, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA 1/2/3/7/N/Q/R/W/S → Times Sq-42 St', days: ['sab26', 'mar29', 'jue31'], emoji: '🎭', notes: 'Neones noche del 26. Broadway el mar 29 (reservar). En Nochevieja implica horas de pie con frío.' },
+      { id: 'nyc-central-park', name: 'Central Park (Bethesda, Belvedere, Umpire Rock)', city: 'nyc', area: 'Midtown / Uptown', lat: 40.7740, lng: -73.9708, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA A/B/C/D/1 → 59 St-Columbus Cir / 72 St', days: ['dom27', 'jue31'], emoji: '🚲', notes: 'Mañana dom 27 en bici. Alternativa cómoda para los fuegos artificiales de Nochevieja.' },
+      { id: 'nyc-rockefeller', name: 'Rockefeller Center', city: 'nyc', area: 'Midtown', lat: 40.7587, lng: -73.9787, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA B/D/F/M → 47-50 Sts-Rockefeller Ctr', days: ['dom27'], emoji: '🎄', notes: 'Árbol, Lego Store, Nintendo NY y FAO Schwarz están todos aquí.' },
+      { id: 'nyc-top-of-rock', name: 'Top of the Rock', city: 'nyc', area: 'Rockefeller Plaza', lat: 40.7593, lng: -73.9794, cat: 'rooftop', subcat: 'Rooftops', indoor: true, metro: 'MTA B/D/F/M → 47-50 Sts-Rockefeller Ctr', days: ['dom27'], emoji: '🌃', notes: 'Subida domingo 27 a las 19:00. Reservar entrada.' },
+      { id: 'nyc-staten-ferry', name: 'Staten Island Ferry (Estatua Libertad)', city: 'nyc', area: 'Lower Manhattan', lat: 40.7013, lng: -74.0132, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA 1 → South Ferry / R/W → Whitehall St', days: ['lun28'], emoji: '🗽', notes: 'Ferry gratis para ver la Estatua de la Libertad (también opción Pier 57 NYC Ferry $4).' },
+      { id: 'nyc-chinatown', name: 'Chinatown y Little Italy', city: 'nyc', area: 'Lower Manhattan', lat: 40.7176, lng: -73.9977, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA J/Z/N/Q/R/W/6 → Canal St', days: ['lun28'], emoji: '🏮', notes: 'Paseo y comida variada/rápida el lunes 28.' },
+      { id: 'nyc-brooklyn-bridge', name: 'Brooklyn Bridge', city: 'nyc', area: 'Manhattan -> Brooklyn', lat: 40.7061, lng: -73.9969, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA 4/5/6 → Brooklyn Bridge-City Hall', days: ['lun28'], emoji: '🌉', notes: 'Cruzar a pie por la tarde hacia DUMBO.' },
+      { id: 'nyc-dumbo', name: 'DUMBO & Washington Street', city: 'nyc', area: 'Brooklyn', lat: 40.7033, lng: -73.9896, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA F → York St / A/C → High St', days: ['lun28'], emoji: '📸', notes: 'Mercadillo de DUMBO y foto icónica del Manhattan Bridge desde Washington Street.' },
+      { id: 'nyc-public-library', name: 'NY Public Library (Sala Principal)', city: 'nyc', area: '5th Ave & 42nd St', lat: 40.7532, lng: -73.9822, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA B/D/F/M → 42 St-Bryant Pk / 7 → 5 Ave', days: ['mar29'], emoji: '📚', notes: 'Martes 29 de 10:00 a 11:00: sala principal (Rose Main Reading Room).' },
+      { id: 'nyc-grand-central', name: 'Grand Central Terminal & 5th Ave', city: 'nyc', area: 'Midtown East', lat: 40.7527, lng: -73.9772, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA 4/5/6/7/S → Grand Central-42 St', days: ['mar29'], emoji: '🏛️', notes: 'Combinar con NYPL y 5th Avenue el martes 29.' },
+      { id: 'nyc-bryant-park', name: 'Bryant Park (Patinaje sobre hielo)', city: 'nyc', area: 'Midtown', lat: 40.7536, lng: -73.9832, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA B/D/F/M → 42 St-Bryant Pk', days: ['mar29'], emoji: '⛸️', notes: 'Winter Village y pista de patinaje junto a la Biblioteca.' },
+      { id: 'nyc-chelsea-market', name: 'Chelsea Market', city: 'nyc', area: 'Chelsea', lat: 40.7424, lng: -74.0061, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA A/C/E/L → 14 St-8 Ave', days: ['mie30'], emoji: '🛍️', notes: 'Mercado gastronómico cubierto ideal (dentro está Los Tacos N°1).' },
+      { id: 'nyc-high-line', name: 'The High Line', city: 'nyc', area: 'Chelsea', lat: 40.7480, lng: -74.0048, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA A/C/E/L → 14 St / 7 → 34 St-Hudson Yards', days: ['mie30'], emoji: '🌿', notes: 'Parque elevado sobre antiguas vías de tren.' },
+      { id: 'nyc-pier-57', name: 'Pier 57 (Food Hall & NYC Ferry)', city: 'nyc', area: 'Hudson River / Chelsea', lat: 40.7421, lng: -74.0108, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA A/C/E/L → 14 St-8 Ave (caminar al oeste)', days: ['mie30'], emoji: '⛴️', notes: 'Food hall cubierto, azotea y parada NYC Ferry (confirmar tarifa $4).' },
+      { id: 'nyc-west-village', name: 'West Village & Washington Square Park', city: 'nyc', area: 'Greenwich Village', lat: 40.7336, lng: -74.0027, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA A/B/C/D/E/F/M → W 4 St-Wash Sq', days: ['mie30'], emoji: '🍂', notes: 'Paseo y cena en West Village el miércoles 30. Junto a Washington Square Park.' },
+      { id: 'nyc-tramway', name: 'Teleférico Roosevelt Island', city: 'nyc', area: '2nd Ave & 59th St', lat: 40.7611, lng: -73.9644, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA 4/5/6/N/R/W → Lexington Av/59 St', days: ['jue31'], emoji: '🚡', notes: 'Mañana Nochevieja. Cuesta igual que un viaje de metro.' },
+      { id: 'nyc-williamsburg', name: 'Williamsburg & Paseo East River', city: 'nyc', area: 'Brooklyn', lat: 40.7181, lng: -73.9614, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA L → Bedford Ave', days: ['vie1'], emoji: '🌅', notes: '1 de enero: Tren L a Williamsburg y atardecer en el East River.' },
+      { id: 'nyc-barclays', name: 'Barclays Center (NBA Nets)', city: 'nyc', area: 'Brooklyn', lat: 40.6826, lng: -73.9754, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA 2/3/4/5/B/D/N/Q/R → Atlantic Av-Barclays Ctr', days: ['vie1'], emoji: '🏀', notes: 'Partido de los Brooklyn Nets. Comprobar calendario NBA y ajustar día.' },
+      { id: 'nyc-amnh', name: 'Museo Historia Natural (Dinosaurios)', city: 'nyc', area: 'Upper West Side', lat: 40.7813, lng: -73.9740, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: true, metro: 'MTA B/C → 81 St-Museum of Natural History', days: ['sab2'], emoji: '🦕', notes: 'Sábado 2 (10:00-17:30). Plan perfecto de interior.' },
+      { id: 'nyc-dyker-heights', name: 'Dyker Heights (Luces de Navidad)', city: 'nyc', area: 'Brooklyn', lat: 40.6195, lng: -74.0125, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA D → 79 St (caminar 15 min) / R → 86 St', days: ['dom3', 'lun28'], emoji: '✨', notes: 'Dom 3 al anochecer (ir antes). Verificar fechas de encendido; si dudas, mover al 30 o 31.' },
+      { id: 'nyc-coney-island', name: 'Coney Island', city: 'nyc', area: 'Brooklyn Sur', lat: 40.5749, lng: -73.9859, cat: 'monumento', subcat: 'Monumentos/Parques', indoor: false, metro: 'MTA D/F/N/Q → Coney Island-Stillwell Av', days: ['lun4'], emoji: '🎡', notes: 'Paseo marítimo clásico el lunes 4.' },
+
+      // -------------------- TIENDAS (TODAS INTERIOR) --------------------
+      { id: 'shop-mms', name: "M&M's World", city: 'nyc', area: 'Times Square', lat: 40.7595, lng: -73.9845, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA N/R/W → 49 St / 1 → 50 St', days: ['sab26'], emoji: '🍫', notes: 'Abre hasta tarde en Times Square.' },
+      { id: 'shop-disney', name: 'Disney Store', city: 'nyc', area: 'Times Square', lat: 40.7579, lng: -73.9858, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA 1/2/3/N/Q/R/W → Times Sq-42 St', days: ['sab26'], emoji: '🏰', notes: 'Abre hasta tarde en Times Square.' },
+      { id: 'shop-lego', name: 'Lego Store Fifth Avenue', city: 'nyc', area: 'Rockefeller Center', lat: 40.7584, lng: -73.9776, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA E/M → 5 Ave/53 St', days: ['dom27'], emoji: '🧱', notes: 'En Rockefeller Center.' },
+      { id: 'shop-nintendo', name: 'Nintendo NY', city: 'nyc', area: 'Rockefeller Plaza', lat: 40.7580, lng: -73.9794, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA B/D/F/M → 47-50 Sts-Rockefeller Ctr', days: ['dom27'], emoji: '🎮', notes: 'Tienda oficial de Nintendo en Rockefeller.' },
+      { id: 'shop-fao', name: 'FAO Schwarz', city: 'nyc', area: 'Rockefeller Plaza', lat: 40.7589, lng: -73.9795, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA B/D/F/M → 47-50 Sts-Rockefeller Ctr', days: ['dom27'], emoji: '🧸', notes: 'Juguetería mítica en Rockefeller Center.' },
+      { id: 'shop-soho', name: 'Tiendas de SoHo', city: 'nyc', area: 'SoHo', lat: 40.7233, lng: -74.0030, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA R/W → Prince St / 6 → Spring St', days: ['lun28'], emoji: '🛍️', notes: 'Zona de compras de moda y boutiques.' },
+      { id: 'shop-hp', name: 'Harry Potter Shop New York', city: 'nyc', area: 'Flatiron', lat: 40.7405, lng: -73.9896, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA R/W → 23 St', days: ['mie30'], emoji: '⚡', notes: 'Tienda oficial gigante en Flatiron.' },
+      { id: 'shop-spells', name: 'House of Spells', city: 'nyc', area: 'Flatiron / Midtown', lat: 40.7450, lng: -73.9882, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA R/W → 28 St', days: ['mie30'], emoji: '🪄', notes: 'Tienda temática de magia junto a Harry Potter Shop.' },
+      { id: 'shop-grand-slam', name: 'Grand Slam New York', city: 'nyc', area: 'Times Square', lat: 40.7562, lng: -73.9866, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA 1/2/3/7/N/Q/R/W → Times Sq-42 St', days: ['jue31'], emoji: '🗽', notes: 'Tienda enorme de recuerdos y cosas baratas.' },
+      { id: 'shop-ltrain', name: 'L Train Vintage', city: 'nyc', area: 'Williamsburg / Brooklyn', lat: 40.7145, lng: -73.9495, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'MTA L → Grand St / Bedford Ave', days: ['vie1'], emoji: '🧥', notes: 'Ropa vintage (1 de enero: revisar horario reducido).' },
+      { id: 'shop-jersey', name: 'The Mills at Jersey Gardens (Outlet)', city: 'nyc', area: 'Elizabeth, NJ', lat: 40.6606, lng: -74.1695, cat: 'tienda', subcat: 'Tiendas', indoor: true, metro: 'Bus NJ Transit #111 desde Port Authority (42 St)', days: ['sab2'], emoji: '🏷️', notes: 'Outlet cubierto gigante. Sábados post-Navidad se llena: salir temprano.' },
+
+      // -------------------- VISTAS Y ROOFTOPS --------------------
+      { id: 'roof-wr-grace', name: 'W.R. Grace Building Rooftop', city: 'nyc', area: 'Bryant Park / Midtown', lat: 40.7544, lng: -73.9825, cat: 'rooftop', subcat: 'Rooftops', indoor: false, metro: 'MTA B/D/F/M → 42 St-Bryant Pk', days: ['mar29'], emoji: '🏙️', notes: 'Azotea junto a la Biblioteca. Comprobar si sigue abierto al público.' },
+      { id: 'roof-230fifth', name: '230 Fifth Rooftop', city: 'nyc', area: 'Flatiron / NoMad', lat: 40.7440, lng: -73.9883, cat: 'rooftop', subcat: 'Rooftops', indoor: true, metro: 'MTA R/W → 28 St / 6 → 28 St', days: [], emoji: '🥂', notes: 'Rooftop con iglús climatizados y vistas al Empire State.' },
+      { id: 'roof-panorama', name: 'Panorama Room', city: 'nyc', area: 'Roosevelt Island', lat: 40.7556, lng: -73.9562, cat: 'rooftop', subcat: 'Rooftops', indoor: true, metro: 'Teleférico Roosevelt Island / MTA F → Roosevelt Island', days: ['jue31'], emoji: '🌆', notes: 'Rooftop panorámico acristalado en Roosevelt Island.' },
+
+      // -------------------- FIESTA, CLUBS Y OTROS --------------------
+      { id: 'other-rayado', name: 'Rayado Ink (Tatuaje)', city: 'nyc', area: 'Nueva York', lat: 40.7209, lng: -73.9890, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA F/M/J/Z → Delancey St-Essex St', days: ['lun4'], emoji: '🖋️', notes: 'Lunes 4: confirmar ubicación exacta y pedir cita con antelación.' },
+      { id: 'club-tao', name: 'TAO Downtown', city: 'nyc', area: 'Chelsea', lat: 40.7426, lng: -74.0038, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA A/C/E/L → 14 St-8 Ave', days: [], emoji: '🪩', notes: 'Restaurante y club nocturno.' },
+      { id: 'club-fleur', name: 'The Fleur Room', city: 'nyc', area: 'Chelsea (Moxy)', lat: 40.7469, lng: -73.9912, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA 1/R/W → 28 St', days: [], emoji: '🌸', notes: 'Lounge en altura con vistas 360°.' },
+      { id: 'club-marquee', name: 'Marquee NY', city: 'nyc', area: 'Chelsea', lat: 40.7501, lng: -74.0029, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA C/E → 23 St', days: [], emoji: '🎧', notes: 'Discoteca de música electrónica.' },
+      { id: 'club-little-sister', name: 'Little Sister Lounge', city: 'nyc', area: 'East Village', lat: 40.7317, lng: -73.9889, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA 6 → Astor Pl / R/W → 8 St', days: [], emoji: '🍸', notes: 'Lounge íntimo y elegante.' },
+      { id: 'club-mirage', name: 'Brooklyn Mirage', city: 'nyc', area: 'East Williamsburg', lat: 40.7111, lng: -73.9265, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA L → Jefferson St', days: [], emoji: '🎶', notes: 'Macro espacio de eventos y DJs.' },
+      { id: 'club-chantelle', name: 'Hotel Chantelle', city: 'nyc', area: 'Lower East Side', lat: 40.7186, lng: -73.9893, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA F/M/J/Z → Delancey St', days: [], emoji: '✨', notes: 'Rooftop cubierto y club.' },
+      { id: 'club-lost', name: 'Lost in Paradise', city: 'nyc', area: 'Long Island City', lat: 40.7495, lng: -73.9482, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA E/M/G/7 → Court Sq', days: [], emoji: '🌴', notes: 'Rooftop lounge con vistas al skyline.' },
+      { id: 'club-cidebar', name: 'Cidebar / Sidebar Astoria', city: 'nyc', area: 'Astoria, Queens', lat: 40.7644, lng: -73.9235, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA N/W → 30 Ave', days: [], emoji: '🍹', notes: 'Bar de copas en Astoria.' },
+      { id: 'club-concord', name: 'The Concord (3 plantas)', city: 'nyc', area: 'Midtown / NYC', lat: 40.7549, lng: -73.9840, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🕺', notes: 'Club de 3 plantas.' },
+      { id: 'club-smoke', name: 'Smoke Jazz Club', city: 'nyc', area: 'Upper West Side', lat: 40.8012, lng: -73.9682, cat: 'noche', subcat: 'Fiesta/Clubs', indoor: true, metro: 'MTA 1 → 103 St', days: [], emoji: '🎷', notes: 'Club de jazz clásico en directo.' },
+
+      // -------------------- HAMBURGUESERÍAS --------------------
+      { id: 'food-smashy', name: 'Smashy Burger', city: 'nyc', area: 'Manhattan', lat: 40.7282, lng: -73.9845, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA L → 1 Ave / 6 → Astor Pl', days: [], emoji: '🍔', notes: 'Smash burgers crujientes.' },
+      { id: 'food-shakeshack', name: 'Shake Shack (Madison Sq Park)', city: 'nyc', area: 'Flatiron / Varios', lat: 40.7415, lng: -73.9882, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA R/W/6 → 23 St', days: [], emoji: '🍔', notes: 'El clásico original de NYC.' },
+      { id: 'food-7thstreet', name: '7th Street Burger', city: 'nyc', area: 'East Village / Varios', lat: 40.7273, lng: -73.9873, cat: 'comida', subcat: 'Hamburguesas', indoor: true, metro: 'MTA 6 → Astor Pl / F → 2 Ave', days: [], emoji: '🍔', notes: 'Smash burgers sencillas y brutales.' },
+
+      // -------------------- PIZZA E ITALIANA --------------------
+      { id: 'food-dollar', name: '$1.50 Fresh Pizza / 99 Cent Pizza', city: 'nyc', area: 'Midtown / Varios', lat: 40.7556, lng: -73.9874, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA 1/2/3/N/Q/R/W → Times Sq-42 St', days: [], emoji: '🍕', notes: 'Porciones rápidas y baratas estilo NYC.' },
+      { id: 'food-joes', name: "Joe's Pizza", city: 'nyc', area: 'Greenwich Village / Times Sq', lat: 40.7306, lng: -74.0021, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA A/B/C/D/E/F/M → W 4 St', days: [], emoji: '🍕', notes: 'La porción de pizza más mítica de NYC.' },
+      { id: 'food-lindustrie', name: "L'Industrie Pizzeria", city: 'nyc', area: 'Williamsburg / West Village', lat: 40.7116, lng: -73.9578, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA L → Bedford Ave / J/M → Marcy Ave', days: [], emoji: '🍕', notes: 'Prueba la slice de burrata.' },
+      { id: 'food-pasta', name: 'Pasta de Pasta', city: 'nyc', area: 'Manhattan', lat: 40.7295, lng: -73.9990, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA A/B/C/D/E/F/M → W 4 St', days: [], emoji: '🍝', notes: 'Pasta fresca italiana.' },
+      { id: 'food-gnocchi', name: 'Gnocchi on the 9th', city: 'nyc', area: 'East Village', lat: 40.7289, lng: -73.9871, cat: 'comida', subcat: 'Pizza/Italiana', indoor: true, metro: 'MTA 6 → Astor Pl', days: [], emoji: '🍝', notes: 'Famosos ñoquis artesanales al paso.' },
+
+      // -------------------- RÁPIDA, CASUAL Y ÉTNICA --------------------
+      { id: 'food-chipotle', name: 'Chipotle', city: 'nyc', area: 'Midtown / Varios', lat: 40.7540, lng: -73.9860, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA 1/2/3/7/N/Q/R/W → Times Sq-42 St', days: [], emoji: '🌯', notes: 'Burritos y bowls rápidos.' },
+      { id: 'food-panda', name: 'Panda Express', city: 'nyc', area: 'Midtown / Varios', lat: 40.7501, lng: -73.9878, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA B/D/F/M/N/Q/R/W → 34 St-Herald Sq', days: [], emoji: '🥡', notes: 'Comida chino-americana rápida.' },
+      { id: 'food-tacos', name: 'Los Tacos N°1', city: 'nyc', area: 'Chelsea Market / Times Sq', lat: 40.7425, lng: -74.0059, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA A/C/E/L → 14 St-8 Ave', days: ['mie30'], emoji: '🌮', notes: 'Los mejores tacos de NYC.' },
+      { id: 'food-chinatown', name: 'Chinatown (Comida rápida/variada)', city: 'nyc', area: 'Chinatown', lat: 40.7158, lng: -73.9970, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA J/Z/N/Q/R/W/6 → Canal St', days: ['lun28'], emoji: '🥟', notes: 'Dumplings, baos y noodles baratos.' },
+      { id: 'food-pret', name: 'Pret A Manger', city: 'nyc', area: 'Midtown / Varios', lat: 40.7538, lng: -73.9810, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA 7/B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🥪', notes: 'Cafés y sándwiches rápidos.' },
+      { id: 'food-wholefoods', name: 'Whole Foods Market', city: 'nyc', area: 'Bryant Park / Varios', lat: 40.7541, lng: -73.9845, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA B/D/F/M → 42 St-Bryant Pk', days: [], emoji: '🥗', notes: 'Buffet caliente y frío excelente.' },
+      { id: 'food-bagels', name: 'Broad Nosh Bagels', city: 'nyc', area: 'Midtown West / UWS', lat: 40.7667, lng: -73.9822, cat: 'comida', subcat: 'Rápida/Casual', indoor: true, metro: 'MTA A/B/C/D/1 → 59 St-Columbus Cir', days: [], emoji: '🥯', notes: 'Bagels neoyorquinos recién hechos.' },
+
+      // -------------------- DULCES Y PASTELERÍAS --------------------
+      { id: 'sweet-levain', name: 'Levain Bakery', city: 'nyc', area: 'Upper West Side / NoHo', lat: 40.7799, lng: -73.9803, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA 1/2/3 → 72 St', days: [], emoji: '🍪', notes: 'Cookies gigantes famosas.' },
+      { id: 'sweet-krispy', name: 'Krispy Kreme (Times Square)', city: 'nyc', area: 'Times Square', lat: 40.7598, lng: -73.9848, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA N/R/W → 49 St / 1 → 50 St', days: [], emoji: '🍩', notes: '¡Truco! Si la luz roja ("Hot Light") está encendida, te dan un donut gratis.' },
+      { id: 'sweet-magnolia', name: 'Magnolia Bakery', city: 'nyc', area: 'West Village / Rockefeller', lat: 40.7357, lng: -74.0051, cat: 'dulces', subcat: 'Dulces', indoor: true, metro: 'MTA 1 → Christopher St / A/C/E → 14 St', days: [], emoji: '🧁', notes: 'Famosa por su Banana Pudding.' }
+    ];
+
+    // =========================================================================
+    // 2. ITINERARY (15 DAYS WITH OFFLINE METRO)
+    // =========================================================================
+    const ITINERARY = [
+      {
+        id: 'mar22', short: 'Mar 22', date: '22 Dic', city: 'boston', title: 'Llegada a Boston',
+        routeIds: ['bos-public-garden', 'bos-common', 'bos-newbury'],
+        stops: [
+          { time: '14:45', title: 'Llegada, hotel y descanso', desc: 'Aterrizaje y descanso. Salir a partir de las 17:00.', metro: 'SL1 / Blue Line desde Aeropuerto Logan', indoor: true, placeId: null },
+          { time: '17:00', title: 'Boston Public Garden y Boston Common iluminados', desc: 'Paseo navideño con las luces encendidas.', metro: 'MBTA Green Line → Arlington / Park St', indoor: false, placeId: 'bos-public-garden' },
+          { time: '18:30', title: 'Newbury Street y cena por Back Bay', desc: 'Tiendas abiertas por la tarde-noche y cena en Back Bay.', metro: 'MBTA Green Line → Copley', indoor: true, placeId: 'bos-newbury' }
+        ]
+      },
+      {
+        id: 'mie23', short: 'Mié 23', date: '23 Dic', city: 'boston', title: 'Harvard abierto',
+        routeIds: ['bos-harvard', 'bos-bpl', 'bos-christian-science'],
+        stops: [
+          { time: '09:30', title: 'Harvard University & Square', desc: 'Yard, estatua John Harvard, Widener Library por fuera y museos. Comida en Harvard Square.', metro: 'MBTA Red Line → Harvard', indoor: false, placeId: 'bos-harvard' },
+          { time: '15:00', title: 'Boston Public Library', desc: 'Patio interior y Bates Hall. ¡Cierra pronto, llega antes de las 16:00!', metro: 'MBTA Red → Park St + Green → Copley', indoor: true, placeId: 'bos-bpl', badge: 'Antes 16:00' },
+          { time: '16:30', title: 'Christian Science Plaza', desc: 'A 10 min andando, con la piscina reflectante. Cena libre por Back Bay.', metro: 'A pie (10 min desde BPL)', indoor: false, placeId: 'bos-christian-science' }
+        ]
+      },
+      {
+        id: 'jue24', short: 'Jue 24', date: '24 Dic', city: 'boston', title: 'Nochebuena',
+        routeIds: ['bos-common', 'bos-freedom-trail', 'bos-piers-park'],
+        stops: [
+          { time: '10:00', title: 'The Freedom Trail hasta North End', desc: 'Recorrido exterior desde Boston Common hasta North End. Comida italiana y cannoli.', metro: 'MBTA Red/Green → Park St', indoor: false, placeId: 'bos-freedom-trail' },
+          { time: '15:00', title: 'Piers Park (Atardecer)', desc: '15:00-16:30: atardecer con vistas al skyline.', metro: 'MBTA Blue Line → Maverick', indoor: false, placeId: 'bos-piers-park' },
+          { time: '20:00', title: 'Cena de Nochebuena', desc: '¡Reserva ya!', metro: 'Según restaurante', indoor: true, placeId: null, badge: 'Reservar ya' }
+        ]
+      },
+      {
+        id: 'vie25', short: 'Vie 25', date: '25 Dic', city: 'boston', title: 'Navidad (Solo exteriores)',
+        routeIds: ['bos-beacon-hill', 'bos-public-garden', 'bos-common'],
+        stops: [
+          { time: '10:00', title: 'Beacon Hill y Acorn Street', desc: 'Calles vacías y buena luz para fotos.', metro: 'MBTA Red Line → Charles/MGH', indoor: false, placeId: 'bos-beacon-hill' },
+          { time: '12:00', title: 'Public Garden y Boston Common', desc: 'Paseo tranquilo sin horarios.', metro: 'A pie desde Beacon Hill', indoor: false, placeId: 'bos-public-garden' },
+          { time: '19:30', title: 'Cena de Navidad', desc: 'Casi todo cerrado: reserva con antelación o ten un plan B.', metro: 'Según reserva', indoor: true, placeId: null, badge: 'Plan B' }
+        ]
+      },
+      {
+        id: 'sab26', short: 'Sáb 26', date: '26 Dic', city: 'nyc', title: 'Tren a NYC y Times Square',
+        routeIds: ['nyc-penn-station', 'nyc-times-square', 'shop-mms', 'shop-disney'],
+        stops: [
+          { time: '13:40', title: 'Tren Boston South Station -> NYC', desc: 'Desayuno tranquilo. Tren 13:40, llegada 17:52 a Penn Station (1,5-2h instalarte).', metro: 'Amtrak → Penn Station (MTA 1/2/3/A/C/E)', indoor: true, placeId: 'bos-south-station', badge: '13:40-17:52' },
+          { time: '20:30', title: 'Times Square y Broadway', desc: 'Noche para ver los neones.', metro: 'MTA 1/2/3/7/N/Q/R/W → Times Sq-42 St', indoor: false, placeId: 'nyc-times-square' },
+          { time: '21:30', title: "M&M's World y Disney Store", desc: 'Abren hasta tarde.', metro: 'A pie en Times Square', indoor: true, placeId: 'shop-mms' }
+        ]
+      },
+      {
+        id: 'dom27', short: 'Dom 27', date: '27 Dic', city: 'nyc', title: 'Central Park y Rockefeller',
+        routeIds: ['nyc-central-park', 'nyc-rockefeller', 'shop-lego', 'shop-nintendo', 'shop-fao', 'nyc-top-of-rock'],
+        stops: [
+          { time: '10:00', title: 'Central Park en bici', desc: 'Bethesda Terrace, Castillo Belvedere y Umpire Rock.', metro: 'MTA A/B/C/D/1 → 59 St-Columbus Cir', indoor: false, placeId: 'nyc-central-park' },
+          { time: '15:00', title: 'Rockefeller Center y Tiendas', desc: 'Árbol, Lego Store, Nintendo NY y FAO Schwarz.', metro: 'MTA B/D/F/M → 47-50 Sts-Rockefeller Ctr', indoor: true, placeId: 'nyc-rockefeller' },
+          { time: '19:00', title: 'Top of the Rock', desc: 'Mirador a las 19:00.', metro: 'MTA B/D/F/M → Rockefeller Ctr', indoor: true, placeId: 'nyc-top-of-rock', badge: '19:00' }
+        ]
+      },
+      {
+        id: 'lun28', short: 'Lun 28', date: '28 Dic', city: 'nyc', title: 'Bajo Manhattan y Brooklyn',
+        routeIds: ['nyc-staten-ferry', 'nyc-chinatown', 'shop-soho', 'nyc-brooklyn-bridge', 'nyc-dumbo'],
+        stops: [
+          { time: '09:30', title: 'Ferry de Staten Island (Gratis)', desc: 'Para ver la Estatua de la Libertad.', metro: 'MTA 1 → South Ferry / R/W → Whitehall St', indoor: true, placeId: 'nyc-staten-ferry' },
+          { time: '12:00', title: 'Chinatown, Little Italy y SoHo', desc: 'Paseo, comida y tiendas de SoHo.', metro: 'MTA J/Z/N/Q/R/W/6 → Canal St', indoor: false, placeId: 'nyc-chinatown' },
+          { time: '15:30', title: 'Puente de Brooklyn a pie hasta DUMBO', desc: 'Foto del Manhattan Bridge desde Washington St. (Opción Dyker Heights).', metro: 'MTA 4/5/6 → Brooklyn Bridge / vuelta F → York St', indoor: false, placeId: 'nyc-dumbo' }
+        ]
+      },
+      {
+        id: 'mar29', short: 'Mar 29', date: '29 Dic', city: 'nyc', title: 'Midtown + Broadway',
+        routeIds: ['nyc-public-library', 'nyc-grand-central', 'nyc-bryant-park', 'roof-wr-grace', 'nyc-times-square'],
+        stops: [
+          { time: '10:00', title: 'Biblioteca Pública, Grand Central y 5th Ave', desc: '10:00-11:00 sala principal de la Biblioteca, Grand Central y 5th Avenue.', metro: 'MTA 4/5/6/7 → Grand Central / Bryant Pk', indoor: true, placeId: 'nyc-public-library', badge: '10:00-11:00' },
+          { time: '13:30', title: 'Bryant Park y azotea W.R. Grace Building', desc: 'Patinaje y vistas (comprobar acceso público).', metro: 'MTA B/D/F/M → 42 St-Bryant Pk', indoor: false, placeId: 'roof-wr-grace' },
+          { time: '20:00', title: 'Espectáculo de Broadway', desc: 'Reservar con antelación.', metro: 'MTA 1/2/3/N/Q/R/W → Times Sq-42 St', indoor: true, placeId: 'nyc-times-square', badge: 'Reservar' }
+        ]
+      },
+      {
+        id: 'mie30', short: 'Mié 30', date: '30 Dic', city: 'nyc', title: 'Chelsea y West Village',
+        routeIds: ['shop-hp', 'shop-spells', 'nyc-chelsea-market', 'nyc-high-line', 'nyc-pier-57', 'nyc-west-village'],
+        stops: [
+          { time: '09:45', title: 'Contrastes Tour', desc: 'Salida a las 9:45.', metro: 'Según punto de encuentro', indoor: true, placeId: null, badge: '09:45' },
+          { time: '14:30', title: 'Harry Potter Shop y House of Spells', desc: 'Zona Flatiron.', metro: 'MTA R/W → 23 St', indoor: true, placeId: 'shop-hp' },
+          { time: '16:30', title: 'Chelsea Market, High Line y Pier 57', desc: 'Mercado cubierto, parque elevado y Pier 57.', metro: 'MTA A/C/E/L → 14 St-8 Ave', indoor: true, placeId: 'nyc-chelsea-market' },
+          { time: '20:00', title: 'Cena en West Village', desc: 'Cena y paseo nocturno.', metro: 'MTA A/B/C/D/E/F/M → W 4 St', indoor: true, placeId: 'nyc-west-village' }
+        ]
+      },
+      {
+        id: 'jue31', short: 'Jue 31', date: '31 Dic', city: 'nyc', title: 'Nochevieja',
+        routeIds: ['nyc-tramway', 'roof-panorama', 'shop-grand-slam', 'nyc-central-park'],
+        stops: [
+          { time: '10:30', title: 'Teleférico Roosevelt Island', desc: 'Sale de Plaza Station (2nd Ave con 59th St). Precio de metro.', metro: 'MTA 4/5/6/N/R/W → Lexington Av/59 St', indoor: true, placeId: 'nyc-tramway' },
+          { time: '13:30', title: 'Grand Slam', desc: 'Tienda de recuerdos baratos si queda de camino.', metro: 'MTA 1/2/3/N/Q/R/W → Times Sq-42 St', indoor: true, placeId: 'shop-grand-slam' },
+          { time: '19:00', title: 'Cena temprana y Medianoche', desc: 'Fuegos artificiales en Central Park o Prospect Park (alternativa cómoda a Times Square).', metro: 'MTA B/C → 72 St / 81 St', indoor: false, placeId: 'nyc-central-park', badge: 'Fin de Año 🥂' }
+        ]
+      },
+      {
+        id: 'vie1', short: 'Vie 1', date: '1 Ene', city: 'nyc', title: 'Brooklyn y NBA',
+        routeIds: ['shop-ltrain', 'nyc-williamsburg', 'nyc-barclays'],
+        stops: [
+          { time: '11:30', title: 'Williamsburg y L Train Vintage', desc: 'Tren L hasta Williamsburg. Revisar horarios reducidos del 1 de enero.', metro: 'MTA L → Bedford Ave', indoor: true, placeId: 'shop-ltrain' },
+          { time: '16:15', title: 'Atardecer en el East River', desc: 'Vistas a Manhattan.', metro: 'A pie desde Bedford Ave', indoor: false, placeId: 'nyc-williamsburg' },
+          { time: '19:30', title: 'Barclays Center (NBA Nets)', desc: 'Revisar calendario NBA y cambiar día si hace falta.', metro: 'MTA 2/3/4/5/B/D/N/Q/R → Atlantic Av-Barclays Ctr', indoor: true, placeId: 'nyc-barclays', badge: 'NBA' }
+        ]
+      },
+      {
+        id: 'sab2', short: 'Sáb 2', date: '2 Ene', city: 'nyc', title: 'Museo y Compras Outlet',
+        routeIds: ['nyc-amnh', 'shop-jersey'],
+        stops: [
+          { time: '10:00', title: 'Museo de Dinosaurios (AMNH)', desc: 'Horario 10:00-17:30.', metro: 'MTA B/C → 81 St-Museum of Natural History', indoor: true, placeId: 'nyc-amnh' },
+          { time: 'Mañana/Tarde', title: 'The Mills at Jersey Gardens (Outlet)', desc: 'Bus desde Port Authority. Salir temprano porque los sábados post-Navidad se llena.', metro: 'Bus NJ Transit #111 (Port Authority 42 St)', indoor: true, placeId: 'shop-jersey', badge: 'Salir temprano' }
+        ]
+      },
+      {
+        id: 'dom3', short: 'Dom 3', date: '3 Ene', city: 'nyc', title: 'Free Tour y Dyker Heights',
+        routeIds: ['nyc-dyker-heights'],
+        stops: [
+          { time: '09:15', title: 'Free Tour', desc: 'Recorrido guiado por la mañana.', metro: 'Según punto de encuentro', indoor: false, placeId: null, badge: '09:15' },
+          { time: '16:30', title: 'Dyker Heights (Luces de Navidad)', desc: 'Ir antes de anochecer. Verificar fechas de encendido.', metro: 'MTA D → 79 St / R → 86 St', indoor: false, placeId: 'nyc-dyker-heights', badge: 'Antes anochecer' }
+        ]
+      },
+      {
+        id: 'lun4', short: 'Lun 4', date: '4 Ene', city: 'nyc', title: 'Tatuaje y despedida',
+        routeIds: ['nyc-coney-island', 'other-rayado'],
+        stops: [
+          { time: '10:30', title: 'Coney Island', desc: 'Paseo marítimo clásico.', metro: 'MTA D/F/N/Q → Coney Island-Stillwell Av', indoor: false, placeId: 'nyc-coney-island' },
+          { time: '15:00', title: 'Rayado Ink (Tatuaje)', desc: 'Pedir cita con antelación y confirmar ubicación.', metro: 'MTA F/M/J/Z → Delancey St', indoor: true, placeId: 'other-rayado', badge: 'Cita previa' },
+          { time: '19:30', title: 'Últimas compras y cena de despedida', desc: 'Última noche en Nueva York.', metro: 'Zona libre', indoor: true, placeId: null }
+        ]
+      },
+      {
+        id: 'mar5', short: 'Mar 5', date: '5 Ene', city: 'nyc', title: 'Vuelta a Boston',
+        routeIds: ['nyc-penn-station'],
+        stops: [
+          { time: '09:00', title: 'Último paseo', desc: 'Despedida de Nueva York.', metro: 'A pie', indoor: false, placeId: null },
+          { time: '11:00', title: 'Tren de vuelta (11:00 a 15:28)', desc: 'Salida desde Penn Station hacia Boston.', metro: 'MTA 1/2/3/A/C/E → 34 St-Penn Station', indoor: true, placeId: 'nyc-penn-station', badge: '11:00-15:28' }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. DEFAULT DATA (HOTELS, WALLET, CHECKLIST, EXPENSES)
+    // =========================================================================
+    const DEFAULT_HOTELS = {
+      boston: { name: 'Mi Hotel en Boston (Editar)', address: 'Back Bay, Boston, MA', lat: 42.3490, lng: -71.0785 },
+      nyc:    { name: 'Mi Hotel en Nueva York (Editar)', address: 'Midtown, New York, NY', lat: 40.7549, lng: -73.9840 }
+    };
+
+    const DEFAULT_BOOKINGS = [
+      { id: 'bk-1', title: '🚆 Tren Amtrak Boston → NYC', date: '26 Dic · 13:40–17:52', code: '', price: '', status: 'Confirmada', notes: 'Salida Boston South Station → llegada Penn Station' },
+      { id: 'bk-2', title: '🚆 Tren Amtrak NYC → Boston', date: '5 Ene · 11:00–15:28', code: '', price: '', status: 'Confirmada', notes: 'Salida Penn Station → llegada Boston South Station' },
+      { id: 'bk-3', title: '🌃 Top of the Rock', date: '27 Dic · 19:00', code: '', price: '', status: 'Pendiente', notes: 'Rockefeller Plaza' },
+      { id: 'bk-4', title: '🎭 Espectáculo de Broadway', date: '29 Dic · Noche', code: '', price: '', status: 'Pendiente', notes: 'Reservar con antelación' },
+      { id: 'bk-5', title: '🚐 Contrastes Tour', date: '30 Dic · 09:45', code: '', price: '', status: 'Confirmada', notes: 'Confirmar punto de encuentro' },
+      { id: 'bk-6', title: '🚶 Free Tour NYC', date: '3 Ene · 09:15', code: '', price: '', status: 'Confirmada', notes: 'Propina al guía al finalizar' },
+      { id: 'bk-7', title: '🏀 Partido NBA Brooklyn Nets', date: '1 Ene (Ajustar)', code: '', price: '', status: 'Pendiente', notes: 'Barclays Center · revisar calendario NBA' },
+      { id: 'bk-8', title: '🖋️ Cita Tatuaje Rayado Ink', date: '4 Ene', code: '', price: '', status: 'Pendiente', notes: 'Confirmar dirección y hora' },
+      { id: 'bk-9', title: '🍽️ Cenas Nochebuena (24) y Navidad (25)', date: '24 y 25 Dic · Boston', code: '', price: '', status: 'Pendiente', notes: 'Casi todo cierra el 25, reservar ya' }
+    ];
+
+    const DEFAULT_CHECKLIST = [
+      { id: 'chk-1', text: 'Dyker Heights: verificar hasta cuándo siguen encendidas las luces en enero (si dudas, mover al 30 o 31)', done: false, custom: false },
+      { id: 'chk-2', text: 'Partido de los Nets: consultar calendario NBA y encajar el día', done: false, custom: false },
+      { id: 'chk-3', text: 'Rayado Ink: confirmar ubicación exacta y pedir cita previa', done: false, custom: false },
+      { id: 'chk-4', text: 'Azotea W.R. Grace Building: comprobar que siga abierta al público', done: false, custom: false },
+      { id: 'chk-5', text: 'Pier 57 y NYC Ferry: confirmar ruta y tarifa de $4', done: false, custom: false },
+      { id: 'chk-6', text: 'Teleférico Roosevelt Island: revisar horarios (mismo precio que metro)', done: false, custom: false },
+      { id: 'chk-7', text: '1 de enero: comprobar horarios reducidos de tiendas antes de ir', done: false, custom: false },
+      { id: 'chk-8', text: 'Boston: reservar cenas de Nochebuena (24 dic) y Navidad (25 dic)', done: false, custom: false },
+      { id: 'chk-9', text: 'Guardar dirección exacta de hoteles en Útiles → Hoteles', done: false, custom: false }
+    ];
+
+    // =========================================================================
+    // 4. APP STATE & STORAGE
+    // =========================================================================
+    const STORE_KEYS = {
+      hotels: 'navidad_eeuu_hotels_v3',
+      bookings: 'navidad_eeuu_bookings_v3',
+      checklist: 'navidad_eeuu_checklist_v3',
+      expenses: 'navidad_eeuu_expenses_v3',
+      visited: 'navidad_eeuu_visited_v3',
+      rate: 'navidad_eeuu_rate_v3'
+    };
+
+    let hotelsData = JSON.parse(JSON.stringify(DEFAULT_HOTELS));
+    let bookingsData = [];
+    let checklistData = [];
+    let expensesData = [];
+    let visitedSet = new Set();
+
+    let currentTab = 'mapa';
+    let currentCity = 'nyc';
+    let currentGoogleLayer = 'm';
+    let selectedMapDay = 'all';
+    let selectedMapCat = 'all';
+    let mapIndoorOnly = false;
+    let selectedItineraryDay = 'mar22';
+    let exploreFilter = 'all';
+    let exploreIndoorOnly = false;
+    let sortByGPS = false;
+
+    let calcTax = 8.875;
+    let calcTip = 18;
+    let calcPeople = 2;
+
+    let map = null;
+    let googleTileLayer = null;
+    let markersLayer = null;
+    let routeLayer = null;
+    let hotelLayer = null;
+    let userLocationLayer = null;
+    let userCoords = null;
+    let activePinId = null;
+    let currentSheetPlace = null;
+
+    const CITY_COORDS = {
+      boston: { center: [42.3565, -71.0720], zoom: 13 },
+      nyc:    { center: [40.7420, -73.9880], zoom: 12 }
+    };
+
+    const GOOGLE_LAYERS = {
+      m: 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
+      y: 'https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
+      p: 'https://mt1.google.com/vt/lyrs=p&x={x}&y={y}&z={z}'
+    };
+
+    // =========================================================================
+    // 5. INIT & STORAGE HELPERS
+    // =========================================================================
+    window.onload = function () {
+      loadAllData();
+      initMap();
+      renderMapDayChips();
+      renderMapCategoryChips();
+      renderHotelPin();
+      renderMapMarkers();
+
+      renderItineraryDays();
+      renderItineraryContent();
+
+      renderExploreFilters();
+      renderExplore();
+
+      renderWallet();
+      renderChecklist();
+
+      populateHotelsForm();
+      recalcTip();
+      renderExpenses();
+
+      initPwaAndSync();
+    };
+
+    function loadAllData() {
+      try {
+        const h = localStorage.getItem(STORE_KEYS.hotels);
+        if (h) hotelsData = JSON.parse(h);
+        const b = localStorage.getItem(STORE_KEYS.bookings);
+        bookingsData = b ? JSON.parse(b) : JSON.parse(JSON.stringify(DEFAULT_BOOKINGS));
+        const c = localStorage.getItem(STORE_KEYS.checklist);
+        checklistData = c ? JSON.parse(c) : JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
+        const e = localStorage.getItem(STORE_KEYS.expenses);
+        expensesData = e ? JSON.parse(e) : [];
+        const v = localStorage.getItem(STORE_KEYS.visited);
+        visitedSet = new Set(v ? JSON.parse(v) : []);
+        const r = localStorage.getItem(STORE_KEYS.rate);
+        if (r) document.getElementById('calc-rate').value = r;
+      } catch (err) {
+        bookingsData = JSON.parse(JSON.stringify(DEFAULT_BOOKINGS));
+        checklistData = JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
+      }
+    }
+
+    const KEY_TO_SECTION = {
+      [STORE_KEYS.hotels]: 'hotels',
+      [STORE_KEYS.bookings]: 'bookings',
+      [STORE_KEYS.checklist]: 'checklist',
+      [STORE_KEYS.expenses]: 'expenses',
+      [STORE_KEYS.visited]: 'visited',
+      [STORE_KEYS.rate]: 'rate'
+    };
+
+    function saveData(key, val, skipSync = false) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      if (!skipSync && window.ViajeSync && KEY_TO_SECTION[key]) {
+        window.ViajeSync.notifyLocalChange(KEY_TO_SECTION[key]);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 6. TAB NAVIGATION
+    // =========================================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-[#c81e32]');
+        btn.classList.add('text-slate-400');
+        btn.querySelector('span:last-child').classList.remove('font-bold');
+        btn.querySelector('span:last-child').classList.add('font-semibold');
+      });
+
+      const activeBtn = document.getElementById('nav-' + tab);
+      activeBtn.classList.remove('text-slate-400');
+      activeBtn.classList.add('text-[#c81e32]');
+      activeBtn.querySelector('span:last-child').classList.remove('font-semibold');
+      activeBtn.querySelector('span:last-child').classList.add('font-bold');
+
+      if (tab === 'mapa' && map) {
+        setTimeout(() => map.invalidateSize(), 80);
+      }
+    }
+
+    // =========================================================================
+    // 7. MAPA (GOOGLE MAPS + PLAN B INDOOR + HOTEL PIN + GPS)
+    // =========================================================================
+    function initMap() {
+      map = L.map('map', { zoomControl: false, attributionControl: true })
+        .setView(CITY_COORDS[currentCity].center, CITY_COORDS[currentCity].zoom);
+
+      setGoogleLayer('m');
+      routeLayer = L.layerGroup().addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+      hotelLayer = L.layerGroup().addTo(map);
+      userLocationLayer = L.layerGroup().addTo(map);
+
+      map.on('click', () => closeBottomSheet());
+    }
+
+    function setGoogleLayer(type) {
+      currentGoogleLayer = type;
+      if (googleTileLayer) map.removeLayer(googleTileLayer);
+      googleTileLayer = L.tileLayer(GOOGLE_LAYERS[type], {
+        maxZoom: 20,
+        attribution: '&copy; Google Maps'
+      }).addTo(map);
+
+      ['m', 'y', 'p'].forEach(k => {
+        const btn = document.getElementById('layer-' + k);
+        if (!btn) return;
+        btn.className = k === type
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0f172a] text-white transition'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-semibold text-slate-700 transition';
+      });
+    }
+
+    function setCity(city, fly = true) {
+      currentCity = city;
+      document.getElementById('btn-city-boston').className = city === 'boston'
+        ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-[#c81e32] text-white shadow-sm'
+        : 'px-3 py-1.5 rounded-full text-xs font-semibold text-white/80';
+      document.getElementById('btn-city-nyc').className = city === 'nyc'
+        ? 'px-3 py-1.5 rounded-full text-xs font-semibold bg-[#c81e32] text-white shadow-sm'
+        : 'px-3 py-1.5 rounded-full text-xs font-semibold text-white/80';
+
+      if (selectedMapDay !== 'all') {
+        const dObj = ITINERARY.find(d => d.id === selectedMapDay);
+        if (dObj && dObj.city !== city) selectedMapDay = 'all';
+      }
+
+      closeBottomSheet();
+      renderMapDayChips();
+      renderHotelPin();
+      renderMapMarkers();
+
+      if (fly && map) {
+        map.flyTo(CITY_COORDS[city].center, CITY_COORDS[city].zoom, { duration: 0.7 });
+      }
+    }
+
+    function resetMapView() {
+      if (map) map.flyTo(CITY_COORDS[currentCity].center, CITY_COORDS[currentCity].zoom, { duration: 0.6 });
+    }
+
+    function renderHotelPin() {
+      if (!hotelLayer) return;
+      hotelLayer.clearLayers();
+      const h = hotelsData[currentCity];
+      if (!h || !h.lat || !h.lng) return;
+
+      const icon = L.divIcon({
+        className: 'hotel-pin-wrapper',
+        html: `<div class="hotel-pin">🏨</div>`,
+        iconSize: [40, 40],
+        iconAnchor: [20, 20]
+      });
+      const marker = L.marker([h.lat, h.lng], { icon, zIndexOffset: 500 }).addTo(hotelLayer);
+      marker.on('click', (e) => {
+        L.DomEvent.stopPropagation(e);
+        openBottomSheet({
+          id: 'hotel-' + currentCity,
+          name: h.name,
+          city: currentCity,
+          area: h.address,
+          lat: h.lat,
+          lng: h.lng,
+          cat: 'monumento',
+          subcat: 'Tu Hotel',
+          indoor: true,
+          metro: 'Puedes editar tu hotel en Útiles → Hoteles',
+          days: [],
+          emoji: '🏨',
+          notes: `Dirección guardada: ${h.address}. Pulsa "Cómo llegar" para volver al hotel en transporte público o a pie.`
+        });
+      });
+    }
+
+    function openReturnToHotel() {
+      const h = hotelsData[currentCity];
+      if (!h) return;
+      const url = `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lng}&travelmode=transit`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast(`Abriendo ruta a ${h.name}`);
+    }
+
+    function locateUser(callback) {
+      if (!navigator.geolocation) {
+        showToast('Tu navegador no soporta GPS');
+        return;
+      }
+      showToast('Buscando tu ubicación GPS...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          userCoords = { lat: latitude, lng: longitude };
+          userLocationLayer.clearLayers();
+
+          L.circle([latitude, longitude], {
+            radius: Math.min(accuracy, 400),
+            color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.14, weight: 1.5
+          }).addTo(userLocationLayer);
+
+          const gpsIcon = L.divIcon({
+            className: 'gps-marker',
+            html: '<div class="gps-dot-wrapper"><div class="gps-dot-pulse"></div><div class="gps-dot-core"></div></div>',
+            iconSize: [22, 22], iconAnchor: [11, 11]
+          });
+          L.marker([latitude, longitude], { icon: gpsIcon, interactive: false }).addTo(userLocationLayer);
+
+          if (currentTab === 'mapa') map.flyTo([latitude, longitude], 15, { duration: 0.8 });
+          showToast('Ubicación GPS activada');
+          if (currentSheetPlace) updateSheetDistance(currentSheetPlace);
+          if (callback) callback();
+        },
+        () => showToast('No se pudo obtener el GPS (revisa permisos)'),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    function calcDistanceKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function buildDayGoogleMapsUrl(dayId) {
+      const day = ITINERARY.find(d => d.id === dayId);
+      if (!day || !day.routeIds || day.routeIds.length === 0) return '#';
+      const coords = day.routeIds.map(id => PLACES.find(p => p.id === id)).filter(Boolean).map(p => `${p.lat},${p.lng}`);
+      if (coords.length === 0) return '#';
+      if (coords.length === 1) return `https://www.google.com/maps/dir/?api=1&destination=${coords[0]}`;
+      return `https://www.google.com/maps/dir/${coords.join('/')}`;
+    }
+
+    function selectMapDay(dayId) {
+      selectedMapDay = dayId;
+      if (dayId !== 'all') {
+        const dayObj = ITINERARY.find(d => d.id === dayId);
+        if (dayObj && dayObj.city !== currentCity) setCity(dayObj.city, false);
+        selectedMapCat = 'all';
+        mapIndoorOnly = false;
+        renderMapCategoryChips();
+      }
+      renderMapDayChips();
+      closeBottomSheet();
+      renderMapMarkers(true);
+    }
+
+    function selectMapCat(cat) {
+      selectedMapCat = cat;
+      if (cat !== 'all') {
+        selectedMapDay = 'all';
+        renderMapDayChips();
+      }
+      renderMapCategoryChips();
+      closeBottomSheet();
+      renderMapMarkers(false);
+    }
+
+    function toggleMapIndoor() {
+      mapIndoorOnly = !mapIndoorOnly;
+      if (mapIndoorOnly) {
+        selectedMapDay = 'all';
+        renderMapDayChips();
+        showToast('☔ Plan B: mostrando solo sitios de interior');
+      }
+      renderMapCategoryChips();
+      renderMapMarkers(false);
+    }
+
+    function renderMapDayChips() {
+      const items = [{ id: 'all', short: '📅 Todos los días' }, ...ITINERARY];
+      document.getElementById('map-day-chips').innerHTML = items.map(d => {
+        const active = selectedMapDay === d.id;
+        return `<button onclick="selectMapDay('${d.id}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm border transition active:scale-95 ${
+          active ? 'bg-[#c81e32] text-white border-[#c81e32]' : 'ios-glass text-slate-800 border-white/75'
+        }">${d.short}</button>`;
+      }).join('');
+    }
+
+    function renderMapCategoryChips() {
+      const chips = [
+        { id: 'all', label: '✨ Todo' },
+        { id: 'monumento', label: '🏛️ Monumentos' },
+        { id: 'tienda', label: '🛍️ Tiendas' },
+        { id: 'comida', label: '🍔 Comida' },
+        { id: 'dulces', label: '🍪 Dulces' },
+        { id: 'rooftop', label: '🏙️ Rooftops' },
+        { id: 'noche', label: '🍸 Noche' }
+      ];
+      const indoorBtn = `<button onclick="toggleMapIndoor()" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm border transition active:scale-95 ${
+        mapIndoorOnly ? 'bg-sky-600 text-white border-sky-700' : 'ios-glass text-sky-900 border-sky-300'
+      }">☔ Plan B (Interior)</button>`;
+
+      document.getElementById('map-category-chips').innerHTML = indoorBtn + chips.map(c => {
+        const active = selectedMapCat === c.id;
+        return `<button onclick="selectMapCat('${c.id}')" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold shadow-sm border transition active:scale-95 ${
+          active ? 'bg-[#0f172a] text-white border-[#0f172a]' : 'ios-glass text-slate-700 border-white/75'
+        }">${c.label}</button>`;
+      }).join('');
+    }
+
+    function renderMapMarkers(fitToDay = false) {
+      if (!markersLayer || !routeLayer) return;
+      markersLayer.clearLayers();
+      routeLayer.clearLayers();
+      const routeBanner = document.getElementById('day-route-banner');
+
+      if (selectedMapDay !== 'all') {
+        const day = ITINERARY.find(d => d.id === selectedMapDay);
+        if (day && day.routeIds && day.routeIds.length > 0) {
+          const ordered = day.routeIds.map(id => PLACES.find(p => p.id === id)).filter(Boolean);
+          const latlngs = ordered.map(p => [p.lat, p.lng]);
+
+          if (latlngs.length > 1) {
+            L.polyline(latlngs, { color: '#1a73e8', weight: 4.5, opacity: 0.88, dashArray: '8, 8' }).addTo(routeLayer);
+          }
+
+          ordered.forEach((place, idx) => {
+            const icon = L.divIcon({
+              className: 'custom-pin-wrapper',
+              html: `<div id="pin-${place.id}" class="custom-pin ${activePinId === place.id ? 'pin-active' : ''}" style="background-color:#c81e32;"><div class="custom-pin-inner">${idx + 1}</div></div>`,
+              iconSize: [36, 36], iconAnchor: [18, 36]
+            });
+            const m = L.marker([place.lat, place.lng], { icon }).addTo(markersLayer);
+            m.on('click', (e) => { L.DomEvent.stopPropagation(e); openBottomSheet(place); });
+          });
+
+          routeBanner.classList.remove('hidden');
+          document.getElementById('day-route-label').textContent = `Abrir ruta ${day.short} en Google Maps (${ordered.length} paradas)`;
+          document.getElementById('day-route-gmaps-link').href = buildDayGoogleMapsUrl(day.id);
+
+          if (fitToDay && latlngs.length > 0) {
+            map.fitBounds(L.latLngBounds(latlngs), { padding: [90, 90], maxZoom: 15 });
+          }
+          return;
+        }
+      }
+
+      routeBanner.classList.add('hidden');
+      const filtered = PLACES.filter(p => {
+        if (p.city !== currentCity) return false;
+        if (mapIndoorOnly && !p.indoor) return false;
+        if (selectedMapCat !== 'all' && p.cat !== selectedMapCat) return false;
+        return true;
+      });
+
+      filtered.forEach(place => {
+        const meta = CATEGORY_META[place.cat] || CATEGORY_META.monumento;
+        const icon = L.divIcon({
+          className: 'custom-pin-wrapper',
+          html: `<div id="pin-${place.id}" class="custom-pin ${activePinId === place.id ? 'pin-active' : ''}" style="background-color:${meta.color};"><div class="custom-pin-inner">${place.emoji || meta.emoji}</div></div>`,
+          iconSize: [36, 36], iconAnchor: [18, 36]
+        });
+        const m = L.marker([place.lat, place.lng], { icon }).addTo(markersLayer);
+        m.on('click', (e) => { L.DomEvent.stopPropagation(e); openBottomSheet(place); });
+      });
+    }
+
+    function openBottomSheet(place) {
+      currentSheetPlace = place;
+      if (activePinId) {
+        const prev = document.getElementById('pin-' + activePinId);
+        if (prev) prev.classList.remove('pin-active');
+      }
+      activePinId = place.id;
+      const curr = document.getElementById('pin-' + place.id);
+      if (curr) curr.classList.add('pin-active');
+
+      const meta = CATEGORY_META[place.cat] || CATEGORY_META.monumento;
+      const catBadge = document.getElementById('sheet-cat-badge');
+      catBadge.textContent = `${place.emoji || meta.emoji} ${place.subcat || meta.label}`;
+      catBadge.style.backgroundColor = meta.color;
+
+      const indoorBadge = document.getElementById('sheet-indoor-badge');
+      indoorBadge.textContent = place.indoor ? '☔ Interior' : '🌤️ Exterior';
+      indoorBadge.className = place.indoor
+        ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900'
+        : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900';
+
+      const dayBadge = document.getElementById('sheet-day-badge');
+      if (place.days && place.days.length > 0) {
+        dayBadge.textContent = '📅 ' + place.days.map(id => (ITINERARY.find(x => x.id === id) || {}).short || id).join(' · ');
+        dayBadge.classList.remove('hidden');
+      } else {
+        dayBadge.classList.add('hidden');
+      }
+
+      updateSheetDistance(place);
+
+      document.getElementById('sheet-title').textContent = place.name;
+      document.getElementById('sheet-area').textContent = `${place.area} · ${place.city === 'boston' ? 'Boston' : 'Nueva York'}`;
+      document.getElementById('sheet-metro-text').textContent = place.metro || 'Consultar Google Maps';
+      document.getElementById('sheet-notes').textContent = place.notes;
+
+      const query = encodeURIComponent(`${place.name}, ${place.city === 'boston' ? 'Boston, MA' : 'New York, NY'}`);
+      document.getElementById('sheet-gmaps-dir').href = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
+      document.getElementById('sheet-gmaps-place').href = `https://www.google.com/maps/search/?api=1&query=${query}`;
+      document.getElementById('sheet-apple-maps').href = `maps://?q=${query}&ll=${place.lat},${place.lng}`;
+
+      document.getElementById('sheet-embed-container').classList.add('hidden');
+      document.getElementById('sheet-embed-iframe').src = '';
+      document.getElementById('bottom-sheet').classList.add('open');
+
+      if (map) map.flyTo([place.lat - 0.0035, place.lng], Math.max(map.getZoom(), 14), { duration: 0.55 });
+    }
+
+    function updateSheetDistance(place) {
+      const distBadge = document.getElementById('sheet-dist-badge');
+      if (userCoords) {
+        const km = calcDistanceKm(userCoords.lat, userCoords.lng, place.lat, place.lng);
+        distBadge.textContent = km < 1 ? `📍 ${Math.round(km * 1000)} m` : `📍 ${km.toFixed(1)} km`;
+        distBadge.classList.remove('hidden');
+      } else {
+        distBadge.classList.add('hidden');
+      }
+    }
+
+    function toggleLiveEmbed() {
+      if (!currentSheetPlace) return;
+      const box = document.getElementById('sheet-embed-container');
+      const iframe = document.getElementById('sheet-embed-iframe');
+      if (box.classList.contains('hidden')) {
+        iframe.src = `https://maps.google.com/maps?q=${currentSheetPlace.lat},${currentSheetPlace.lng}&z=16&output=embed`;
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+        iframe.src = '';
+      }
+    }
+
+    function closeBottomSheet() {
+      document.getElementById('bottom-sheet').classList.remove('open');
+      document.getElementById('sheet-embed-container').classList.add('hidden');
+      document.getElementById('sheet-embed-iframe').src = '';
+      currentSheetPlace = null;
+      if (activePinId) {
+        const prev = document.getElementById('pin-' + activePinId);
+        if (prev) prev.classList.remove('pin-active');
+        activePinId = null;
+      }
+    }
+
+    function focusPlaceOnMap(placeId) {
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+      switchTab('mapa');
+      if (currentCity !== place.city) setCity(place.city, false);
+      selectedMapDay = 'all';
+      selectedMapCat = 'all';
+      mapIndoorOnly = false;
+      renderMapDayChips();
+      renderMapCategoryChips();
+      renderMapMarkers(false);
+      setTimeout(() => { if (map) map.invalidateSize(); openBottomSheet(place); }, 120);
+    }
+
+    function viewDayOnMap(dayId) {
+      switchTab('mapa');
+      setTimeout(() => { if (map) map.invalidateSize(); selectMapDay(dayId); }, 120);
+    }
+
+    // =========================================================================
+    // 8. ITINERARY TAB
+    // =========================================================================
+    function renderItineraryDays() {
+      document.getElementById('itinerary-days-bar').innerHTML = ITINERARY.map(day => {
+        const active = selectedItineraryDay === day.id;
+        const divider = day.id === 'sab26' ? `<div class="h-7 w-[1px] bg-white/25 mx-1 shrink-0"></div>` : '';
+        return `${divider}<button onclick="selectItineraryDay('${day.id}')" class="shrink-0 px-3 py-1.5 rounded-2xl text-left transition active:scale-95 border ${
+          active ? 'bg-[#c81e32] text-white border-[#f43f5e] shadow-md' : 'bg-white/10 text-white/85 border-white/15'
+        }"><div class="text-[10px] font-semibold opacity-80">${day.city === 'boston' ? '🎄 BOS' : '🗽 NYC'}</div><div class="text-xs font-bold leading-tight">${day.short}</div></button>`;
+      }).join('');
+    }
+
+    function selectItineraryDay(dayId) {
+      selectedItineraryDay = dayId;
+      renderItineraryDays();
+      renderItineraryContent();
+    }
+
+    function renderItineraryContent() {
+      const day = ITINERARY.find(d => d.id === selectedItineraryDay);
+      if (!day) return;
+      document.getElementById('itin-city-pill').textContent = day.city === 'boston' ? '🎄 Boston' : '🗽 Nueva York';
+      const gmapsRouteUrl = buildDayGoogleMapsUrl(day.id);
+
+      document.getElementById('itinerary-content').innerHTML = `
+        <div class="mb-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-[#c81e32]">${day.date} · ${day.city === 'boston' ? 'Boston' : 'Nueva York'}</span>
+          <h2 class="text-xl font-extrabold text-slate-900 mb-2.5">${day.title}</h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="viewDayOnMap('${day.id}')" class="py-2 px-3 rounded-xl bg-[#0f172a] text-white text-xs font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">🗺️ Ver día en mapa</button>
+            <a href="${gmapsRouteUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-xl bg-[#1a73e8] text-white text-xs font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">🧭 Ruta Google Maps</a>
+          </div>
+        </div>
+        <div class="relative pl-5 space-y-3.5 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300">
+          ${day.stops.map(stop => {
+            const place = stop.placeId ? PLACES.find(p => p.id === stop.placeId) : null;
+            const dirUrl = place ? `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}` : null;
+            return `
+              <div class="relative bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
+                <div class="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#c81e32] border-2 border-[#f2f2f7]"></div>
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">⏰ ${stop.time}</span>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${stop.indoor ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${stop.indoor ? '☔ Interior' : '🌤️ Exterior'}</span>
+                  </div>
+                  ${stop.badge ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-200">${stop.badge}</span>` : ''}
+                </div>
+                <h3 class="text-[15px] font-bold text-slate-900 leading-snug">${stop.title}</h3>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${stop.desc}</p>
+                <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold flex items-center gap-1.5">
+                  <span>🚇</span><span>${stop.metro}</span>
+                </div>
+                ${place ? `
+                  <div class="mt-2.5 flex items-center gap-2">
+                    <button onclick="focusPlaceOnMap('${place.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-900 text-xs font-bold active:scale-95 transition">📍 Ver en mapa</button>
+                    <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-[#1a73e8] text-white text-xs font-bold active:scale-95 transition">🧭 Cómo llegar</a>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. EXPLORAR TAB (GPS NEARBY SORT + INDOOR + FAVORITES)
+    // =========================================================================
+    const EXPLORE_PILLS = [
+      { id: 'all', label: '✨ Todo' },
+      { id: 'Hamburguesas', label: '🍔 Hamburguesas' },
+      { id: 'Pizza/Italiana', label: '🍕 Pizza/Italiana' },
+      { id: 'Rápida/Casual', label: '🌮 Rápida/Casual' },
+      { id: 'Dulces', label: '🍪 Dulces' },
+      { id: 'Tiendas', label: '🛍️ Tiendas' },
+      { id: 'Monumentos/Parques', label: '🗽 Monumentos' },
+      { id: 'Rooftops', label: '🏙️ Rooftops' },
+      { id: 'Fiesta/Clubs', label: '🍸 Fiesta/Clubs' }
+    ];
+
+    function setExploreFilter(f) {
+      exploreFilter = f;
+      renderExploreFilters();
+      renderExplore();
+    }
+
+    function toggleExploreIndoor() {
+      exploreIndoorOnly = !exploreIndoorOnly;
+      const btn = document.getElementById('btn-explore-indoor');
+      btn.className = exploreIndoorOnly
+        ? 'py-1.5 px-3 rounded-xl bg-sky-500 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition shadow-sm'
+        : 'py-1.5 px-3 rounded-xl bg-white/15 border border-white/20 text-white text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition';
+      renderExplore();
+    }
+
+    function toggleSortByGPS() {
+      if (!userCoords) {
+        locateUser(() => {
+          sortByGPS = true;
+          updateGpsSortBtn();
+          renderExplore();
+        });
+        return;
+      }
+      sortByGPS = !sortByGPS;
+      updateGpsSortBtn();
+      renderExplore();
+    }
+
+    function updateGpsSortBtn() {
+      const btn = document.getElementById('btn-sort-gps');
+      btn.className = sortByGPS
+        ? 'flex-1 py-1.5 px-3 rounded-xl bg-[#d4af37] text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition shadow-sm'
+        : 'flex-1 py-1.5 px-3 rounded-xl bg-white/15 border border-white/20 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition';
+    }
+
+    function toggleVisited(placeId) {
+      if (visitedSet.has(placeId)) visitedSet.delete(placeId);
+      else visitedSet.add(placeId);
+      saveData(STORE_KEYS.visited, Array.from(visitedSet));
+      renderExplore();
+    }
+
+    function renderExploreFilters() {
+      document.getElementById('explore-filters').innerHTML = EXPLORE_PILLS.map(p => `
+        <button onclick="setExploreFilter('${p.id}')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+          exploreFilter === p.id ? 'bg-[#c81e32] text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200'
+        }">${p.label}</button>
+      `).join('');
+    }
+
+    function renderExplore() {
+      const q = (document.getElementById('explore-search').value || '').toLowerCase().trim();
+      let list = PLACES.filter(p => {
+        if (exploreFilter !== 'all' && p.subcat !== exploreFilter) return false;
+        if (exploreIndoorOnly && !p.indoor) return false;
+        if (q) {
+          const text = `${p.name} ${p.area} ${p.notes} ${p.subcat || ''} ${p.metro || ''}`.toLowerCase();
+          return text.includes(q);
+        }
+        return true;
+      });
+
+      if (sortByGPS && userCoords) {
+        list = [...list].sort((a, b) =>
+          calcDistanceKm(userCoords.lat, userCoords.lng, a.lat, a.lng) -
+          calcDistanceKm(userCoords.lat, userCoords.lng, b.lat, b.lng)
+        );
+      }
+
+      document.getElementById('explore-count-badge').textContent = `${list.length} sitios`;
+      const container = document.getElementById('explore-list');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm font-semibold">No se encontraron lugares</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(p => {
+        const meta = CATEGORY_META[p.cat] || CATEGORY_META.monumento;
+        const isFav = visitedSet.has(p.id);
+        const distStr = userCoords ? (() => {
+          const km = calcDistanceKm(userCoords.lat, userCoords.lng, p.lat, p.lng);
+          return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+        })() : '';
+        const gmapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+
+        return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70 flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0" style="background-color:${meta.color}18;">${p.emoji || meta.emoji}</div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm font-bold text-slate-900 leading-tight">${p.name}</h3>
+                <button onclick="toggleVisited('${p.id}')" class="text-base leading-none shrink-0 active:scale-90 transition" title="Favorito / Visitado">${isFav ? '⭐' : '☆'}</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                <span class="text-[11px] font-medium text-slate-500">${p.city === 'boston' ? 'BOS' : 'NYC'} · ${p.area}</span>
+                ${distStr ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800">📍 ${distStr}</span>` : ''}
+                ${p.indoor ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-900">☔ Interior</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">${p.notes}</p>
+              <div class="mt-2 flex items-center gap-2">
+                <button onclick="focusPlaceOnMap('${p.id}')" class="px-2.5 py-1 rounded-lg bg-[#0f172a] text-white text-[11px] font-semibold active:scale-95 transition">📍 Mapa</button>
+                <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-white text-[11px] font-semibold active:scale-95 transition">🧭 Cómo llegar</a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. RESERVAS TAB (WALLET + CHECKLIST)
+    // =========================================================================
+    function switchReservasSubtab(sub) {
+      const isWallet = sub === 'wallet';
+      document.getElementById('reservas-wallet-panel').classList.toggle('hidden', !isWallet);
+      document.getElementById('reservas-checklist-panel').classList.toggle('hidden', isWallet);
+      document.getElementById('subtab-wallet-btn').className = isWallet
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-bold text-white/85 transition';
+      document.getElementById('subtab-checklist-btn').className = !isWallet
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+        : 'py-1.5 rounded-lg text-xs font-bold text-white/85 transition';
+    }
+
+    function toggleNewBookingForm() {
+      document.getElementById('new-booking-form').classList.toggle('hidden');
+    }
+
+    function addBooking(e) {
+      e.preventDefault();
+      bookingsData.unshift({
+        id: 'bk-' + Date.now(),
+        title: document.getElementById('bk-title').value.trim(),
+        date: document.getElementById('bk-date').value.trim(),
+        code: document.getElementById('bk-code').value.trim(),
+        price: document.getElementById('bk-price').value.trim(),
+        status: document.getElementById('bk-status').value,
+        notes: document.getElementById('bk-notes').value.trim()
+      });
+      saveData(STORE_KEYS.bookings, bookingsData);
+      e.target.reset();
+      toggleNewBookingForm();
+      renderWallet();
+      showToast('Reserva guardada');
+    }
+
+    function toggleBookingStatus(id) {
+      const bk = bookingsData.find(x => x.id === id);
+      if (bk) {
+        bk.status = bk.status === 'Confirmada' ? 'Pendiente' : 'Confirmada';
+        saveData(STORE_KEYS.bookings, bookingsData);
+        renderWallet();
+      }
+    }
+
+    function updateBookingCode(id, val) {
+      const bk = bookingsData.find(x => x.id === id);
+      if (bk) {
+        bk.code = val;
+        saveData(STORE_KEYS.bookings, bookingsData);
+      }
+    }
+
+    function deleteBooking(id) {
+      bookingsData = bookingsData.filter(x => x.id !== id);
+      saveData(STORE_KEYS.bookings, bookingsData);
+      renderWallet();
+    }
+
+    function renderWallet() {
+      document.getElementById('wallet-list').innerHTML = bookingsData.map(bk => `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">${escapeHtml(bk.title)}</h3>
+              <p class="text-xs font-semibold text-slate-500">${escapeHtml(bk.date)} ${bk.price ? '· ' + escapeHtml(bk.price) : ''}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="toggleBookingStatus('${bk.id}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                bk.status === 'Confirmada' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+              }">${bk.status === 'Confirmada' ? '✅ Confirmada' : '⏳ Pendiente'}</button>
+              <button onclick="deleteBooking('${bk.id}')" class="text-slate-400 hover:text-red-600 text-xs font-bold px-1">✕</button>
+            </div>
+          </div>
+          ${bk.notes ? `<p class="text-xs text-slate-600">${escapeHtml(bk.notes)}</p>` : ''}
+          <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-2.5 py-1.5 border border-slate-200/70">
+            <span class="text-[11px] font-bold text-slate-500">🔑 Código:</span>
+            <input type="text" value="${escapeHtml(bk.code)}" onchange="updateBookingCode('${bk.id}', this.value)" placeholder="Añadir localizador..." class="flex-1 bg-transparent text-xs font-mono font-bold text-slate-900 focus:outline-none" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Checklist
+    function toggleTask(id) {
+      const item = checklistData.find(t => t.id === id);
+      if (item) {
+        item.done = !item.done;
+        saveData(STORE_KEYS.checklist, checklistData);
+        renderChecklist();
+      }
+    }
+
+    function addCustomTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('new-task-input');
+      const text = input.value.trim();
+      if (!text) return;
+      checklistData.unshift({ id: 'custom-' + Date.now(), text, done: false, custom: true });
+      input.value = '';
+      saveData(STORE_KEYS.checklist, checklistData);
+      renderChecklist();
+    }
+
+    function deleteTask(id) {
+      checklistData = checklistData.filter(t => t.id !== id);
+      saveData(STORE_KEYS.checklist, checklistData);
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const total = checklistData.length;
+      const done = checklistData.filter(t => t.done).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('checklist-percent-pill').textContent = `${pct}% listo`;
+      document.getElementById('checklist-fraction').textContent = `${done} de ${total}`;
+      document.getElementById('checklist-progress-bar').style.width = `${pct}%`;
+
+      document.getElementById('checklist-items').innerHTML = checklistData.map(item => `
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/70 flex items-start gap-3 ${item.done ? 'opacity-65' : ''}">
+          <button onclick="toggleTask('${item.id}')" class="mt-0.5 w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition ${
+            item.done ? 'bg-[#c81e32] border-[#c81e32] text-white' : 'border-slate-300 bg-white'
+          }">${item.done ? '<span class="text-xs font-bold">✓</span>' : ''}</button>
+          <div onclick="toggleTask('${item.id}')" class="flex-1 text-sm leading-snug cursor-pointer ${item.done ? 'line-through text-slate-400' : 'text-slate-800 font-medium'}">${escapeHtml(item.text)}</div>
+          ${item.custom ? `<button onclick="deleteTask('${item.id}')" class="text-slate-400 hover:text-red-600 text-xs font-bold px-1">✕</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 11. ÚTILES TAB (CALCULATOR + EXPENSES + HOTELS + JSON SYNC)
+    // =========================================================================
+    function switchUtilesSubtab(sub) {
+      ['calc', 'gastos', 'config'].forEach(k => {
+        document.getElementById(`util-${k}-panel`).classList.toggle('hidden', k !== sub);
+        document.getElementById(`util-${k}-btn`).className = k === sub
+          ? 'py-1.5 rounded-lg text-[11px] font-bold bg-white text-slate-900 shadow-sm transition'
+          : 'py-1.5 rounded-lg text-[11px] font-bold text-white/85 transition';
+      });
+    }
+
+    function setCalcTax(val) {
+      calcTax = val;
+      document.querySelectorAll('.tax-btn').forEach(b => b.className = 'tax-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700');
+      const id = val === 8.875 ? 'tax-btn-8875' : (val === 6.25 ? 'tax-btn-625' : 'tax-btn-0');
+      document.getElementById(id).className = 'tax-btn py-2 rounded-xl text-xs font-bold bg-[#0f172a] text-white';
+      recalcTip();
+    }
+
+    function setCalcTip(val) {
+      calcTip = val;
+      document.querySelectorAll('.tip-btn').forEach(b => b.className = 'tip-btn py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700');
+      document.getElementById('tip-btn-' + val).className = 'tip-btn py-2 rounded-xl text-xs font-bold bg-[#c81e32] text-white';
+      recalcTip();
+    }
+
+    function changeCalcPeople(delta) {
+      calcPeople = Math.max(1, calcPeople + delta);
+      document.getElementById('calc-people').textContent = calcPeople;
+      recalcTip();
+    }
+
+    function saveExchangeRate(skipSync = false) {
+      const rate = document.getElementById('calc-rate').value;
+      try { localStorage.setItem(STORE_KEYS.rate, rate); } catch (e) {}
+      recalcTip();
+      renderExpenses();
+      if (!skipSync && window.ViajeSync) {
+        window.ViajeSync.notifyLocalChange('rate');
+      }
+    }
+
+    function recalcTip() {
+      const base = parseFloat(document.getElementById('calc-amount').value) || 0;
+      const rate = parseFloat(document.getElementById('calc-rate').value) || 0.95;
+      const taxAmt = base * (calcTax / 100);
+      const tipAmt = base * (calcTip / 100);
+      const totalUsd = base + taxAmt + tipAmt;
+      const totalEur = totalUsd * rate;
+      const ppUsd = totalUsd / calcPeople;
+      const ppEur = totalEur / calcPeople;
+
+      document.getElementById('calc-extras').textContent = `$${(taxAmt + tipAmt).toFixed(2)} (Tax $${taxAmt.toFixed(2)} + Tip $${tipAmt.toFixed(2)})`;
+      document.getElementById('calc-total-usd').textContent = `$${totalUsd.toFixed(2)}`;
+      document.getElementById('calc-total-eur').textContent = `≈ ${totalEur.toFixed(2)} €`;
+      document.getElementById('calc-per-person').textContent = `$${ppUsd.toFixed(2)} (${ppEur.toFixed(2)} €)`;
+    }
+
+    function saveCalcToExpenses() {
+      const base = parseFloat(document.getElementById('calc-amount').value) || 0;
+      if (base <= 0) {
+        showToast('Introduce un importe mayor que 0');
+        return;
+      }
+      const totalUsd = base + base * (calcTax / 100) + base * (calcTip / 100);
+      expensesData.unshift({
+        id: 'exp-' + Date.now(),
+        title: `Cuenta con ${calcTip}% propina`,
+        usd: Number(totalUsd.toFixed(2)),
+        cat: '🍔 Comida',
+        people: calcPeople
+      });
+      saveData(STORE_KEYS.expenses, expensesData);
+      renderExpenses();
+      switchUtilesSubtab('gastos');
+      showToast('Guardado en Gastos');
+    }
+
+    function addExpense(e) {
+      e.preventDefault();
+      const usd = parseFloat(document.getElementById('exp-usd').value) || 0;
+      if (usd <= 0) return;
+      expensesData.unshift({
+        id: 'exp-' + Date.now(),
+        title: document.getElementById('exp-title').value.trim(),
+        usd: Number(usd.toFixed(2)),
+        cat: document.getElementById('exp-cat').value,
+        people: Math.max(1, parseInt(document.getElementById('exp-people').value) || 1)
+      });
+      saveData(STORE_KEYS.expenses, expensesData);
+      e.target.reset();
+      document.getElementById('exp-people').value = 1;
+      renderExpenses();
+      showToast('Gasto añadido');
+    }
+
+    function deleteExpense(id) {
+      expensesData = expensesData.filter(x => x.id !== id);
+      saveData(STORE_KEYS.expenses, expensesData);
+      renderExpenses();
+    }
+
+    function renderExpenses() {
+      const rate = parseFloat(document.getElementById('calc-rate').value) || 0.95;
+      const totalUsd = expensesData.reduce((s, x) => s + (x.usd || 0), 0);
+      const totalEur = totalUsd * rate;
+
+      document.getElementById('exp-total-usd').textContent = `$${totalUsd.toFixed(2)}`;
+      document.getElementById('exp-total-eur').textContent = `≈ ${totalEur.toFixed(2)} €`;
+      document.getElementById('exp-avg-day').textContent = `${(totalEur / 15).toFixed(2)} €`;
+
+      const container = document.getElementById('expenses-list');
+      if (expensesData.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs font-semibold">Aún no has registrado gastos</div>`;
+        return;
+      }
+
+      container.innerHTML = expensesData.map(x => {
+        const eur = x.usd * rate;
+        const splitText = x.people > 1 ? ` · ${(eur / x.people).toFixed(2)} €/pers (÷${x.people})` : '';
+        return `
+          <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/70 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(x.title)}</div>
+              <div class="text-[11px] text-slate-500">${x.cat}${splitText}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right">
+                <div class="text-xs font-extrabold text-slate-900">$${x.usd.toFixed(2)}</div>
+                <div class="text-[10px] font-bold text-emerald-700">${eur.toFixed(2)} €</div>
+              </div>
+              <button onclick="deleteExpense('${x.id}')" class="text-slate-400 hover:text-red-600 text-xs font-bold px-1">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Hotels Config
+    function populateHotelsForm() {
+      document.getElementById('hotel-bos-name').value = hotelsData.boston.name;
+      document.getElementById('hotel-bos-addr').value = hotelsData.boston.address;
+      document.getElementById('hotel-bos-lat').value = hotelsData.boston.lat;
+      document.getElementById('hotel-bos-lng').value = hotelsData.boston.lng;
+
+      document.getElementById('hotel-nyc-name').value = hotelsData.nyc.name;
+      document.getElementById('hotel-nyc-addr').value = hotelsData.nyc.address;
+      document.getElementById('hotel-nyc-lat').value = hotelsData.nyc.lat;
+      document.getElementById('hotel-nyc-lng').value = hotelsData.nyc.lng;
+    }
+
+    function presetHotel(city, label, lat, lng) {
+      const prefix = city === 'boston' ? 'bos' : 'nyc';
+      document.getElementById(`hotel-${prefix}-addr`).value = label;
+      document.getElementById(`hotel-${prefix}-lat`).value = lat;
+      document.getElementById(`hotel-${prefix}-lng`).value = lng;
+    }
+
+    function saveHotelsConfig() {
+      hotelsData = {
+        boston: {
+          name: document.getElementById('hotel-bos-name').value.trim() || 'Hotel Boston',
+          address: document.getElementById('hotel-bos-addr').value.trim() || 'Boston, MA',
+          lat: parseFloat(document.getElementById('hotel-bos-lat').value) || 42.3490,
+          lng: parseFloat(document.getElementById('hotel-bos-lng').value) || -71.0785
+        },
+        nyc: {
+          name: document.getElementById('hotel-nyc-name').value.trim() || 'Hotel NYC',
+          address: document.getElementById('hotel-nyc-addr').value.trim() || 'New York, NY',
+          lat: parseFloat(document.getElementById('hotel-nyc-lat').value) || 40.7549,
+          lng: parseFloat(document.getElementById('hotel-nyc-lng').value) || -73.9840
+        }
+      };
+      saveData(STORE_KEYS.hotels, hotelsData);
+      renderHotelPin();
+      showToast('🏠 Hoteles actualizados en el mapa');
+    }
+
+    // JSON Backup & Sync
+    function exportBackup() {
+      const payload = {
+        hotels: hotelsData,
+        bookings: bookingsData,
+        checklist: checklistData,
+        expenses: expensesData,
+        visited: Array.from(visitedSet),
+        rate: document.getElementById('calc-rate').value
+      };
+      const jsonStr = JSON.stringify(payload);
+      const area = document.getElementById('sync-json-area');
+      area.value = jsonStr;
+      area.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 Backup JSON copiado al portapapeles');
+      } catch (e) {
+        showToast('JSON generado en el cuadro inferior');
+      }
+    }
+
+    function importBackup() {
+      const raw = document.getElementById('sync-json-area').value.trim();
+      if (!raw) {
+        showToast('Pega primero el JSON en el cuadro');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed.hotels) { hotelsData = parsed.hotels; saveData(STORE_KEYS.hotels, hotelsData); }
+        if (parsed.bookings) { bookingsData = parsed.bookings; saveData(STORE_KEYS.bookings, bookingsData); }
+        if (parsed.checklist) { checklistData = parsed.checklist; saveData(STORE_KEYS.checklist, checklistData); }
+        if (parsed.expenses) { expensesData = parsed.expenses; saveData(STORE_KEYS.expenses, expensesData); }
+        if (parsed.visited) { visitedSet = new Set(parsed.visited); saveData(STORE_KEYS.visited, parsed.visited); }
+        if (parsed.rate) { document.getElementById('calc-rate').value = parsed.rate; saveExchangeRate(); }
+
+        populateHotelsForm();
+        renderHotelPin();
+        renderWallet();
+        renderChecklist();
+        renderExpenses();
+        renderExplore();
+        showToast('✅ Datos importados correctamente');
+      } catch (e) {
+        showToast('❌ JSON inválido, revisa el texto pegado');
+      }
+    }
+
+    // =========================================================================
+    // 12. PWA INSTALL, OFFLINE BANNER, LIVE CLOUD SYNC & SHARING
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    let swWaitingWorker = null;
+
+    function isRunningStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updateOfflineBanner() {
+      const banner = document.getElementById('offline-banner');
+      if (!banner) return;
+      banner.classList.toggle('hidden', navigator.onLine);
+    }
+
+    function initPwaAndSync() {
+      updateOfflineBanner();
+      window.addEventListener('online', updateOfflineBanner);
+      window.addEventListener('offline', updateOfflineBanner);
+
+      // Hide install instructions if already installed as standalone app
+      if (isRunningStandalone()) {
+        const installBox = document.getElementById('install-pwa-box');
+        if (installBox) installBox.classList.add('hidden');
+      }
+
+      // Capture Android/Desktop native PWA install prompt
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        const btn = document.getElementById('btn-pwa-install-native');
+        if (btn) btn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        const installBox = document.getElementById('install-pwa-box');
+        if (installBox) installBox.classList.add('hidden');
+        showToast('🎉 App instalada en tu pantalla de inicio');
+      });
+
+      // Register Service Worker (only on http/https origins)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          if (reg.waiting) {
+            swWaitingWorker = reg.waiting;
+            document.getElementById('update-banner').classList.remove('hidden');
+          }
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                swWaitingWorker = newWorker;
+                document.getElementById('update-banner').classList.remove('hidden');
+              }
+            });
+          });
+        }).catch(() => {});
+
+        let refreshing = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (refreshing) return;
+          refreshing = true;
+          window.location.reload();
+        });
+      }
+
+      // Initialize real-time sync engine
+      if (window.ViajeSync) {
+        const { initialTab } = window.ViajeSync.init({
+          getSectionData: getLocalSectionData,
+          applySectionData: applyRemoteSectionData,
+          getAllSnapshot: () => ({
+            hotels: hotelsData,
+            bookings: bookingsData,
+            checklist: checklistData,
+            expenses: expensesData,
+            visited: Array.from(visitedSet),
+            rate: document.getElementById('calc-rate').value
+          }),
+          applyAllSnapshot: (parsed) => {
+            if (!parsed || typeof parsed !== 'object') return;
+            if (parsed.hotels) applyRemoteSectionData('hotels', parsed.hotels);
+            if (parsed.bookings) applyRemoteSectionData('bookings', parsed.bookings);
+            if (parsed.checklist) applyRemoteSectionData('checklist', parsed.checklist);
+            if (parsed.expenses) applyRemoteSectionData('expenses', parsed.expenses);
+            if (parsed.visited) applyRemoteSectionData('visited', parsed.visited);
+            if (parsed.rate) applyRemoteSectionData('rate', parsed.rate);
+          },
+          onStatusChange: updateSyncUi,
+          showToast
+        });
+
+        populateSyncForm();
+        updateSyncUi(window.ViajeSync.getState());
+
+        if (initialTab && ['mapa', 'itinerario', 'explorar', 'reservas', 'utiles'].includes(initialTab)) {
+          switchTab(initialTab);
+        }
+      }
+    }
+
+    function applyAppUpdate() {
+      if (swWaitingWorker) {
+        swWaitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      } else {
+        window.location.reload();
+      }
+    }
+
+    function getLocalSectionData(section) {
+      switch (section) {
+        case 'hotels': return hotelsData;
+        case 'bookings': return bookingsData;
+        case 'checklist': return checklistData;
+        case 'expenses': return expensesData;
+        case 'visited': return Array.from(visitedSet);
+        case 'rate': return document.getElementById('calc-rate').value;
+        default: return null;
+      }
+    }
+
+    function applyRemoteSectionData(section, val) {
+      switch (section) {
+        case 'hotels':
+          if (val && val.boston && val.nyc) {
+            hotelsData = val;
+            saveData(STORE_KEYS.hotels, hotelsData, true);
+            populateHotelsForm();
+            renderHotelPin();
+          }
+          break;
+        case 'bookings':
+          if (Array.isArray(val)) {
+            bookingsData = val;
+            saveData(STORE_KEYS.bookings, bookingsData, true);
+            renderWallet();
+          }
+          break;
+        case 'checklist':
+          if (Array.isArray(val)) {
+            checklistData = val;
+            saveData(STORE_KEYS.checklist, checklistData, true);
+            renderChecklist();
+          }
+          break;
+        case 'expenses':
+          if (Array.isArray(val)) {
+            expensesData = val;
+            saveData(STORE_KEYS.expenses, expensesData, true);
+            renderExpenses();
+          }
+          break;
+        case 'visited':
+          if (Array.isArray(val)) {
+            visitedSet = new Set(val);
+            saveData(STORE_KEYS.visited, val, true);
+            renderExplore();
+          }
+          break;
+        case 'rate':
+          if (val !== undefined && val !== null) {
+            document.getElementById('calc-rate').value = String(val);
+            saveExchangeRate(true);
+          }
+          break;
+      }
+    }
+
+    function populateSyncForm() {
+      if (!window.ViajeSync) return;
+      const st = window.ViajeSync.getState();
+      const userInput = document.getElementById('sync-user-name');
+      const roomInput = document.getElementById('sync-room-code');
+      const dbInput = document.getElementById('sync-db-url');
+      if (userInput) userInput.value = st.userName || '';
+      if (roomInput) roomInput.value = st.roomCode || '';
+      if (dbInput) dbInput.value = st.dbUrl || '';
+    }
+
+    function updateSyncUi(st) {
+      const dotColorMap = {
+        live: 'bg-emerald-500 sync-dot-live',
+        connecting: 'bg-amber-400',
+        offline: 'bg-amber-500',
+        error: 'bg-red-500',
+        local: 'bg-slate-400'
+      };
+      const labelMap = {
+        live: `En vivo · ${st.roomCode}`,
+        connecting: 'Conectando...',
+        offline: st.pendingCount > 0 ? `Offline (${st.pendingCount} pend.)` : 'Sin conexión',
+        error: 'Error de sync',
+        local: 'Solo local'
+      };
+      const pillBgMap = {
+        live: 'bg-emerald-100 text-emerald-900',
+        connecting: 'bg-amber-100 text-amber-900',
+        offline: 'bg-amber-100 text-amber-900',
+        error: 'bg-red-100 text-red-900',
+        local: 'bg-slate-100 text-slate-700'
+      };
+
+      const dotCls = dotColorMap[st.status] || dotColorMap.local;
+      const mapDot = document.getElementById('map-sync-dot');
+      if (mapDot) mapDot.className = `absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${dotCls}`;
+      document.querySelectorAll('.header-sync-dot').forEach((d) => {
+        d.className = `header-sync-dot w-2 h-2 rounded-full inline-block ${dotCls}`;
+      });
+
+      const statusPill = document.getElementById('sync-status-pill');
+      const statusDot = document.getElementById('sync-status-dot');
+      const statusText = document.getElementById('sync-status-text');
+      if (statusPill) statusPill.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${pillBgMap[st.status] || pillBgMap.local}`;
+      if (statusDot) statusDot.className = `w-2 h-2 rounded-full ${dotCls}`;
+      if (statusText) statusText.textContent = labelMap[st.status] || 'Solo local';
+
+      const connActions = document.getElementById('sync-connected-actions');
+      if (connActions) connActions.classList.toggle('hidden', !st.isConfigured);
+
+      // Update Share Modal summary
+      const modalDot = document.getElementById('modal-sync-dot');
+      const modalTitle = document.getElementById('modal-sync-status');
+      const modalSub = document.getElementById('modal-sync-sub');
+      const shareHint = document.getElementById('share-link-hint');
+      if (modalDot) modalDot.className = `w-2.5 h-2.5 rounded-full inline-block shrink-0 ${dotCls}`;
+      if (modalTitle) modalTitle.textContent = labelMap[st.status] || 'Modo local';
+      if (modalSub) {
+        if (st.status === 'live') {
+          modalSub.textContent = 'Todos los cambios se sincronizan al instante';
+        } else if (st.status === 'error') {
+          modalSub.textContent = st.error || 'Revisa la URL o reglas de Firebase';
+        } else if (st.status === 'offline') {
+          modalSub.textContent = 'Guardando en tu móvil hasta recuperar señal';
+        } else {
+          modalSub.textContent = 'Activa Firebase en Útiles para sync en tiempo real';
+        }
+      }
+      if (shareHint) {
+        shareHint.textContent = st.isConfigured
+          ? `El enlace incluye tu sala (${st.roomCode}): tus acompañantes quedarán sincronizados en vivo al abrirlo.`
+          : 'El enlace incluye tus datos actuales (hoteles, reservas y gastos) para abrirlos en el móvil de tus acompañantes.';
+      }
+    }
+
+    function handleSyncUserNameInput(val) {
+      if (window.ViajeSync) window.ViajeSync.setUserName(val);
+    }
+
+    function randomizeRoomCode() {
+      if (!window.ViajeSync) return;
+      const code = window.ViajeSync.generateRoomCode();
+      document.getElementById('sync-room-code').value = code;
+      showToast(`Código generado: ${code}`);
+    }
+
+    function connectCloudSync() {
+      if (!window.ViajeSync) return;
+      const userName = document.getElementById('sync-user-name').value.trim();
+      const roomCode = document.getElementById('sync-room-code').value.trim();
+      const dbUrl = document.getElementById('sync-db-url').value.trim();
+      if (!dbUrl) {
+        showToast('Pega primero tu URL de Firebase Realtime Database');
+        return;
+      }
+      window.ViajeSync.configure({ dbUrl, roomCode, userName });
+      populateSyncForm();
+    }
+
+    function disconnectCloudSync() {
+      if (!window.ViajeSync) return;
+      window.ViajeSync.disconnect();
+      populateSyncForm();
+    }
+
+    function openShareModal() {
+      if (window.ViajeSync) updateSyncUi(window.ViajeSync.getState());
+      document.getElementById('share-modal').classList.remove('hidden');
+    }
+
+    function closeShareModal() {
+      document.getElementById('share-modal').classList.add('hidden');
+    }
+
+    function openSyncSettings() {
+      closeShareModal();
+      switchTab('utiles');
+      switchUtilesSubtab('config');
+      populateSyncForm();
+    }
+
+    function getSharePayload() {
+      const st = window.ViajeSync ? window.ViajeSync.getState() : { isConfigured: false, roomCode: '' };
+      const url = window.ViajeSync ? window.ViajeSync.buildShareUrl(true) : window.location.href;
+      const text = st.isConfigured
+        ? `🎄✈️ Aquí tienes la app de nuestro viaje a Boston y NYC (con sync en vivo · Sala ${st.roomCode}). Ábrela y añádela a tu pantalla de inicio:`
+        : '🎄✈️ Aquí tienes la app de nuestro viaje a Boston y NYC (itinerario, mapa y reservas). Ábrela y añádela a tu pantalla de inicio:';
+      return { title: 'Navidad en EEUU · Boston & NYC', text, url };
+    }
+
+    async function shareTripNative() {
+      const payload = getSharePayload();
+      if (navigator.share) {
+        try {
+          await navigator.share(payload);
+          showToast('✅ Enlace compartido');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      copyTripShareLink();
+    }
+
+    function shareTripWhatsApp() {
+      const payload = getSharePayload();
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(payload.text + '\n' + payload.url)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    async function copyTripShareLink() {
+      const payload = getSharePayload();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(payload.url);
+          showToast('🔗 Enlace copiado al portapapeles');
+          return;
+        }
+      } catch (_) {}
+
+      const temp = document.createElement('textarea');
+      temp.value = payload.url;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('🔗 Enlace copiado al portapapeles');
+      } catch (_) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(temp);
+    }
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) {
+        showToast('Usa el menú del navegador → Añadir a pantalla de inicio');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('📲 Instalando aplicación...');
+      }
+      deferredInstallPrompt = null;
+      document.getElementById('btn-pwa-install-native').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
