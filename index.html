@@ -55,11 +55,22 @@
       animation: syncPulse 2.2s infinite ease-in-out;
     }
 
-    html, body {
+    html {
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
+      overflow: hidden;
+      background-color: #ffffff;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
       background-color: var(--ios-bg);
@@ -88,7 +99,7 @@
     }
 
     .pt-safe { padding-top: calc(var(--safe-top) + 10px); }
-    .pb-safe-tab { padding-bottom: calc(var(--safe-bottom) + 6px); }
+    .pb-safe-tab { padding-bottom: max(var(--safe-bottom), 8px); }
 
     /* Fullscreen Map */
     #map {
@@ -192,15 +203,15 @@
     }
   </style>
 </head>
-<body class="flex flex-col h-[100dvh] w-full overflow-hidden select-none">
+<body class="flex flex-col w-full h-full overflow-hidden select-none">
 
   <!-- Toast Message Box -->
-  <div id="toast" class="fixed top-14 left-1/2 z-[1200] ios-glass-dark text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
+  <div id="toast" style="top: calc(var(--safe-top) + 12px);" class="fixed left-1/2 z-[1200] ios-glass-dark text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/15 whitespace-nowrap">
     Mensaje
   </div>
 
   <!-- Offline Status Pill -->
-  <div id="offline-banner" class="hidden fixed top-2 left-1/2 -translate-x-1/2 z-[1150] bg-amber-500 text-slate-950 text-[11px] font-extrabold px-3.5 py-1 rounded-full shadow-lg border border-amber-200 whitespace-nowrap">
+  <div id="offline-banner" style="top: calc(var(--safe-top) + 6px);" class="hidden fixed left-1/2 -translate-x-1/2 z-[1150] bg-amber-500 text-slate-950 text-[11px] font-extrabold px-3.5 py-1 rounded-full shadow-lg border border-amber-200 whitespace-nowrap">
     📡 Modo offline · Se sincronizará al volver la red
   </div>
 
@@ -212,7 +223,7 @@
 
   <!-- Share & Install App Modal -->
   <div id="share-modal" class="hidden fixed inset-0 z-[1100] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onclick="if (event.target === this) closeShareModal()">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88dvh] flex flex-col">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88%] flex flex-col">
       <div class="xmas-header-bg text-white px-4 py-3.5 flex items-center justify-between">
         <div>
           <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">App Móvil &amp; Sync en Vivo</p>
@@ -1249,6 +1260,8 @@
       userLocationLayer = L.layerGroup().addTo(map);
 
       map.on('click', () => closeBottomSheet());
+      setTimeout(() => { if (map) map.invalidateSize(); }, 250);
+      window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
     }
 
     function setGoogleLayer(type) {
