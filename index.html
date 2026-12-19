@@ -235,7 +235,7 @@
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88%] flex flex-col">
       <div class="xmas-header-bg text-white px-4 py-3.5 flex items-center justify-between">
         <div>
-          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">App Móvil &amp; Sync en Vivo · v5</p>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">App Móvil &amp; Sync en Vivo · v6</p>
           <h3 class="text-base font-extrabold">Compartir e Instalar App</h3>
         </div>
         <button onclick="closeShareModal()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold text-sm active:scale-90 transition">✕</button>
@@ -300,6 +300,72 @@
           </div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Stop Editor Modal (Add / Edit / Move Itinerary Stop) -->
+  <div id="stop-editor-modal" class="hidden fixed inset-0 z-[1120] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3" onclick="if (event.target === this) closeStopEditor()">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[88%] flex flex-col">
+      <div class="xmas-header-bg text-white px-4 py-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]">Editor de Itinerario</p>
+          <h3 id="stop-modal-title" class="text-base font-extrabold">Editar parada</h3>
+        </div>
+        <button type="button" onclick="closeStopEditor()" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-white/15 text-white flex items-center justify-center font-bold text-sm active:scale-90 transition">✕</button>
+      </div>
+
+      <form id="stop-editor-form" onsubmit="saveStopForm(event)" class="p-4 space-y-3 overflow-y-auto">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500">Día</label>
+            <select id="stop-day-select" class="mt-0.5 w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2"></select>
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500">Hora</label>
+            <input id="stop-time-input" type="text" placeholder="Ej: 10:30 / Tarde" class="mt-0.5 w-full text-xs font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500">Vincular a lugar del mapa (opcional)</label>
+          <select id="stop-place-select" onchange="onStopPlaceSelect(this.value)" class="mt-0.5 w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2"></select>
+        </div>
+
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500">Título de la parada *</label>
+          <input id="stop-title-input" required type="text" placeholder="Ej: Central Park / Cena en Joe's Pizza" class="mt-0.5 w-full text-sm font-semibold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500">Descripción / Notas</label>
+          <textarea id="stop-desc-input" rows="2" placeholder="Detalles, consejos, horarios..." class="mt-0.5 w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"></textarea>
+        </div>
+
+        <div>
+          <label class="text-[10px] font-bold uppercase text-slate-500">Metro / Cómo llegar (offline)</label>
+          <input id="stop-metro-input" type="text" placeholder="Ej: MTA 1/2/3 → Times Sq / A pie" class="mt-0.5 w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500">Etiqueta (opcional)</label>
+            <input id="stop-badge-input" type="text" placeholder="Ej: Reservar, 19:00" class="mt-0.5 w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-500">Tipo de sitio</label>
+            <div class="grid grid-cols-2 gap-1 mt-0.5">
+              <button type="button" id="stop-indoor-false" onclick="setStopIndoor(false)" class="py-2 rounded-xl text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">🌤️ Ext.</button>
+              <button type="button" id="stop-indoor-true" onclick="setStopIndoor(true)" class="py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">☔ Int.</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#c81e32] text-white text-xs font-extrabold shadow-sm active:scale-95 transition">💾 Guardar cambios</button>
+          <button type="button" id="stop-delete-btn" onclick="deleteEditingStop()" class="hidden px-3.5 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold active:scale-95 transition">🗑️</button>
+          <button type="button" onclick="closeStopEditor()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold active:scale-95 transition">Cancelar</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -930,9 +996,9 @@
     ];
 
     // =========================================================================
-    // 2. ITINERARY (15 DAYS WITH OFFLINE METRO)
+    // 2. ITINERARY (15 DAYS WITH OFFLINE METRO — EDITABLE & SYNCED)
     // =========================================================================
-    const ITINERARY = [
+    const DEFAULT_ITINERARY = [
       {
         id: 'mar22', short: 'Mar 22', date: '22 Dic', city: 'boston', title: 'Llegada a Boston',
         routeIds: ['bos-public-garden', 'bos-common', 'bos-newbury'],
@@ -1104,6 +1170,7 @@
     // 4. APP STATE & STORAGE
     // =========================================================================
     const STORE_KEYS = {
+      itinerary: 'navidad_eeuu_itinerary_v3',
       hotels: 'navidad_eeuu_hotels_v3',
       bookings: 'navidad_eeuu_bookings_v3',
       checklist: 'navidad_eeuu_checklist_v3',
@@ -1112,11 +1179,15 @@
       rate: 'navidad_eeuu_rate_v3'
     };
 
+    let ITINERARY = JSON.parse(JSON.stringify(DEFAULT_ITINERARY));
     let hotelsData = JSON.parse(JSON.stringify(DEFAULT_HOTELS));
     let bookingsData = [];
     let checklistData = [];
     let expensesData = [];
     let visitedSet = new Set();
+    let isEditingItinerary = false;
+    let editingStopCtx = null; // { dayId, stopIdx } or { dayId, stopIdx: -1 }
+    let stopFormIndoor = false;
 
     let currentTab = 'mapa';
     let currentCity = 'nyc';
@@ -1183,6 +1254,11 @@
 
     function loadAllData() {
       try {
+        const it = localStorage.getItem(STORE_KEYS.itinerary);
+        if (it) {
+          const parsedIt = JSON.parse(it);
+          if (Array.isArray(parsedIt) && parsedIt.length > 0) ITINERARY = parsedIt;
+        }
         const h = localStorage.getItem(STORE_KEYS.hotels);
         if (h) hotelsData = JSON.parse(h);
         const b = localStorage.getItem(STORE_KEYS.bookings);
@@ -1196,12 +1272,14 @@
         const r = localStorage.getItem(STORE_KEYS.rate);
         if (r) document.getElementById('calc-rate').value = r;
       } catch (err) {
+        ITINERARY = JSON.parse(JSON.stringify(DEFAULT_ITINERARY));
         bookingsData = JSON.parse(JSON.stringify(DEFAULT_BOOKINGS));
         checklistData = JSON.parse(JSON.stringify(DEFAULT_CHECKLIST));
       }
     }
 
     const KEY_TO_SECTION = {
+      [STORE_KEYS.itinerary]: 'itinerary',
       [STORE_KEYS.hotels]: 'hotels',
       [STORE_KEYS.bookings]: 'bookings',
       [STORE_KEYS.checklist]: 'checklist',
@@ -1640,7 +1718,7 @@
     }
 
     // =========================================================================
-    // 8. ITINERARY TAB
+    // 8. ITINERARY TAB (VIEW + LIVE EDITING)
     // =========================================================================
     function renderItineraryDays() {
       document.getElementById('itinerary-days-bar').innerHTML = ITINERARY.map(day => {
@@ -1648,7 +1726,7 @@
         const divider = day.id === 'sab26' ? `<div class="h-7 w-[1px] bg-white/25 mx-1 shrink-0"></div>` : '';
         return `${divider}<button onclick="selectItineraryDay('${day.id}')" class="shrink-0 px-3 py-1.5 rounded-2xl text-left transition active:scale-95 border ${
           active ? 'bg-[#c81e32] text-white border-[#f43f5e] shadow-md' : 'bg-white/10 text-white/85 border-white/15'
-        }"><div class="text-[10px] font-semibold opacity-80">${day.city === 'boston' ? '🎄 BOS' : '🗽 NYC'}</div><div class="text-xs font-bold leading-tight">${day.short}</div></button>`;
+        }"><div class="text-[10px] font-semibold opacity-80">${day.city === 'boston' ? '🎄 BOS' : '🗽 NYC'}</div><div class="text-xs font-bold leading-tight">${escapeHtml(day.short)}</div></button>`;
       }).join('');
     }
 
@@ -1658,51 +1736,303 @@
       renderItineraryContent();
     }
 
+    function toggleItineraryEditMode() {
+      isEditingItinerary = !isEditingItinerary;
+      renderItineraryContent();
+      if (isEditingItinerary) showToast('✏️ Modo edición activado');
+    }
+
+    function syncDayRouteIds(day) {
+      const fromStops = [];
+      (day.stops || []).forEach(s => {
+        if (s.placeId && !fromStops.includes(s.placeId)) fromStops.push(s.placeId);
+      });
+      day.routeIds = fromStops;
+    }
+
+    function saveItinerary(toastMsg) {
+      saveData(STORE_KEYS.itinerary, ITINERARY);
+      renderItineraryDays();
+      renderItineraryContent();
+      renderMapDayChips();
+      if (selectedMapDay !== 'all') renderMapMarkers(false);
+      if (toastMsg) showToast(toastMsg);
+    }
+
+    function saveDayMeta() {
+      const day = ITINERARY.find(d => d.id === selectedItineraryDay);
+      if (!day) return;
+      const titleInput = document.getElementById('edit-day-title');
+      const citySelect = document.getElementById('edit-day-city');
+      if (titleInput && titleInput.value.trim()) day.title = titleInput.value.trim();
+      if (citySelect) day.city = citySelect.value;
+      saveItinerary('✅ Día actualizado');
+    }
+
+    function moveStop(dayId, idx, delta) {
+      const day = ITINERARY.find(d => d.id === dayId);
+      if (!day || !day.stops) return;
+      const nextIdx = idx + delta;
+      if (nextIdx < 0 || nextIdx >= day.stops.length) return;
+      const tmp = day.stops[idx];
+      day.stops[idx] = day.stops[nextIdx];
+      day.stops[nextIdx] = tmp;
+      syncDayRouteIds(day);
+      saveItinerary('↕️ Orden actualizado');
+    }
+
+    function deleteStop(dayId, idx) {
+      const day = ITINERARY.find(d => d.id === dayId);
+      if (!day || !day.stops || !day.stops[idx]) return;
+      if (!confirm(`¿Eliminar "${day.stops[idx].title}" del itinerario?`)) return;
+      day.stops.splice(idx, 1);
+      syncDayRouteIds(day);
+      saveItinerary('🗑️ Parada eliminada');
+    }
+
+    function resetCurrentDay() {
+      const orig = DEFAULT_ITINERARY.find(d => d.id === selectedItineraryDay);
+      const idx = ITINERARY.findIndex(d => d.id === selectedItineraryDay);
+      if (!orig || idx === -1) return;
+      if (!confirm(`¿Restaurar "${orig.short} · ${orig.title}" a su versión original?`)) return;
+      ITINERARY[idx] = JSON.parse(JSON.stringify(orig));
+      saveItinerary('↺ Día restaurado al original');
+    }
+
+    function populateStopEditorSelects(selectedDayId, selectedPlaceId) {
+      document.getElementById('stop-day-select').innerHTML = ITINERARY.map(d =>
+        `<option value="${d.id}" ${d.id === selectedDayId ? 'selected' : ''}>${d.city === 'boston' ? '🎄' : '🗽'} ${escapeHtml(d.short)} · ${escapeHtml(d.date)}</option>`
+      ).join('');
+
+      const bostonPlaces = PLACES.filter(p => p.city === 'boston');
+      const nycPlaces = PLACES.filter(p => p.city === 'nyc');
+      document.getElementById('stop-place-select').innerHTML = `
+        <option value="">— Sin vincular a pin del mapa —</option>
+        <optgroup label="🎄 Boston">
+          ${bostonPlaces.map(p => `<option value="${p.id}" ${p.id === selectedPlaceId ? 'selected' : ''}>${p.emoji || '📍'} ${escapeHtml(p.name)}</option>`).join('')}
+        </optgroup>
+        <optgroup label="🗽 Nueva York">
+          ${nycPlaces.map(p => `<option value="${p.id}" ${p.id === selectedPlaceId ? 'selected' : ''}>${p.emoji || '📍'} ${escapeHtml(p.name)}</option>`).join('')}
+        </optgroup>
+      `;
+    }
+
+    function setStopIndoor(val) {
+      stopFormIndoor = Boolean(val);
+      document.getElementById('stop-indoor-false').className = !stopFormIndoor
+        ? 'py-2 rounded-xl text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-400'
+        : 'py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+      document.getElementById('stop-indoor-true').className = stopFormIndoor
+        ? 'py-2 rounded-xl text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-400'
+        : 'py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
+    }
+
+    function onStopPlaceSelect(placeId) {
+      if (!placeId) return;
+      const p = PLACES.find(x => x.id === placeId);
+      if (!p) return;
+      const titleEl = document.getElementById('stop-title-input');
+      const descEl = document.getElementById('stop-desc-input');
+      const metroEl = document.getElementById('stop-metro-input');
+      if (!titleEl.value.trim()) titleEl.value = p.name;
+      if (!descEl.value.trim()) descEl.value = p.notes || '';
+      if (!metroEl.value.trim()) metroEl.value = p.metro || '';
+      setStopIndoor(Boolean(p.indoor));
+    }
+
+    function openStopEditor(dayId, stopIdx, prefillPlaceId = null) {
+      const targetDayId = dayId || selectedItineraryDay;
+      const day = ITINERARY.find(d => d.id === targetDayId);
+      if (!day) return;
+
+      const isNew = stopIdx === -1 || stopIdx === undefined || stopIdx === null;
+      const stop = !isNew && day.stops[stopIdx] ? day.stops[stopIdx] : null;
+      editingStopCtx = { dayId: targetDayId, stopIdx: stop ? stopIdx : -1 };
+
+      document.getElementById('stop-modal-title').textContent = stop ? 'Editar parada' : 'Nueva parada';
+      document.getElementById('stop-delete-btn').classList.toggle('hidden', !stop);
+
+      const prefillPlace = prefillPlaceId ? PLACES.find(p => p.id === prefillPlaceId) : null;
+      populateStopEditorSelects(targetDayId, stop ? (stop.placeId || '') : (prefillPlaceId || ''));
+
+      document.getElementById('stop-time-input').value = stop ? (stop.time || '') : '12:00';
+      document.getElementById('stop-title-input').value = stop ? (stop.title || '') : (prefillPlace ? prefillPlace.name : '');
+      document.getElementById('stop-desc-input').value = stop ? (stop.desc || '') : (prefillPlace ? (prefillPlace.notes || '') : '');
+      document.getElementById('stop-metro-input').value = stop ? (stop.metro || '') : (prefillPlace ? (prefillPlace.metro || '') : '');
+      document.getElementById('stop-badge-input').value = stop ? (stop.badge || '') : '';
+      setStopIndoor(stop ? Boolean(stop.indoor) : (prefillPlace ? Boolean(prefillPlace.indoor) : false));
+
+      document.getElementById('stop-editor-modal').classList.remove('hidden');
+    }
+
+    function closeStopEditor() {
+      document.getElementById('stop-editor-modal').classList.add('hidden');
+      editingStopCtx = null;
+    }
+
+    function saveStopForm(e) {
+      e.preventDefault();
+      if (!editingStopCtx) return;
+
+      const title = document.getElementById('stop-title-input').value.trim();
+      if (!title) return;
+
+      const newStop = {
+        time: document.getElementById('stop-time-input').value.trim() || 'Libre',
+        title,
+        desc: document.getElementById('stop-desc-input').value.trim(),
+        metro: document.getElementById('stop-metro-input').value.trim() || 'Consultar mapa',
+        indoor: stopFormIndoor,
+        placeId: document.getElementById('stop-place-select').value || null
+      };
+      const badge = document.getElementById('stop-badge-input').value.trim();
+      if (badge) newStop.badge = badge;
+
+      const origDay = ITINERARY.find(d => d.id === editingStopCtx.dayId);
+      const targetDayId = document.getElementById('stop-day-select').value;
+      const targetDay = ITINERARY.find(d => d.id === targetDayId) || origDay;
+      if (!targetDay) return;
+
+      const wasEditing = editingStopCtx.stopIdx >= 0;
+      const movedDay = wasEditing && origDay && origDay.id !== targetDay.id;
+
+      if (wasEditing && origDay && origDay.stops[editingStopCtx.stopIdx]) {
+        if (origDay.id === targetDay.id) {
+          origDay.stops[editingStopCtx.stopIdx] = newStop;
+        } else {
+          origDay.stops.splice(editingStopCtx.stopIdx, 1);
+          syncDayRouteIds(origDay);
+          targetDay.stops.push(newStop);
+          selectedItineraryDay = targetDay.id;
+        }
+      } else {
+        targetDay.stops.push(newStop);
+        selectedItineraryDay = targetDay.id;
+      }
+
+      syncDayRouteIds(targetDay);
+      closeStopEditor();
+      saveItinerary(
+        movedDay
+          ? `📅 Movida a ${targetDay.short}`
+          : (wasEditing ? '✅ Parada actualizada' : '✅ Parada añadida al itinerario')
+      );
+    }
+
+    function deleteEditingStop() {
+      if (!editingStopCtx || editingStopCtx.stopIdx < 0) return;
+      const { dayId, stopIdx } = editingStopCtx;
+      closeStopEditor();
+      deleteStop(dayId, stopIdx);
+    }
+
+    function addPlaceToItinerary(placeId) {
+      const place = PLACES.find(p => p.id === placeId);
+      if (!place) return;
+      const matchingDay = ITINERARY.find(d => d.id === selectedItineraryDay && d.city === place.city)
+        || ITINERARY.find(d => d.city === place.city)
+        || ITINERARY[0];
+      openStopEditor(matchingDay ? matchingDay.id : selectedItineraryDay, -1, placeId);
+    }
+
     function renderItineraryContent() {
       const day = ITINERARY.find(d => d.id === selectedItineraryDay);
       if (!day) return;
       document.getElementById('itin-city-pill').textContent = day.city === 'boston' ? '🎄 Boston' : '🗽 Nueva York';
       const gmapsRouteUrl = buildDayGoogleMapsUrl(day.id);
 
-      document.getElementById('itinerary-content').innerHTML = `
+      const headerBlock = isEditingItinerary ? `
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-amber-300 mb-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-[#c81e32]">✏️ Editando ${escapeHtml(day.date)}</span>
+            <button onclick="toggleItineraryEditMode()" class="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-bold active:scale-95 transition">✅ Listo</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="edit-day-title" type="text" value="${escapeHtml(day.title)}" placeholder="Título del día" class="col-span-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-3 py-2" />
+            <select id="edit-day-city" class="text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl px-2 py-2">
+              <option value="boston" ${day.city === 'boston' ? 'selected' : ''}>🎄 Boston</option>
+              <option value="nyc" ${day.city === 'nyc' ? 'selected' : ''}>🗽 NYC</option>
+            </select>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="saveDayMeta()" class="flex-1 py-2 rounded-xl bg-[#0f172a] text-white text-xs font-bold active:scale-95 transition">💾 Guardar título</button>
+            <button onclick="openStopEditor('${day.id}', -1)" class="flex-1 py-2 rounded-xl bg-[#c81e32] text-white text-xs font-bold active:scale-95 transition">＋ Nueva parada</button>
+          </div>
+        </div>
+      ` : `
         <div class="mb-4">
-          <span class="text-xs font-bold uppercase tracking-wider text-[#c81e32]">${day.date} · ${day.city === 'boston' ? 'Boston' : 'Nueva York'}</span>
-          <h2 class="text-xl font-extrabold text-slate-900 mb-2.5">${day.title}</h2>
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div class="min-w-0">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#c81e32]">${escapeHtml(day.date)} · ${day.city === 'boston' ? 'Boston' : 'Nueva York'}</span>
+              <h2 class="text-xl font-extrabold text-slate-900 leading-tight">${escapeHtml(day.title)}</h2>
+            </div>
+            <button onclick="toggleItineraryEditMode()" class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-bold shadow-sm active:scale-95 transition">✏️ Editar</button>
+          </div>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="viewDayOnMap('${day.id}')" class="py-2 px-3 rounded-xl bg-[#0f172a] text-white text-xs font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">🗺️ Ver día en mapa</button>
             <a href="${gmapsRouteUrl}" target="_blank" rel="noopener noreferrer" class="py-2 px-3 rounded-xl bg-[#1a73e8] text-white text-xs font-bold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">🧭 Ruta Google Maps</a>
           </div>
         </div>
-        <div class="relative pl-5 space-y-3.5 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300">
-          ${day.stops.map(stop => {
-            const place = stop.placeId ? PLACES.find(p => p.id === stop.placeId) : null;
-            const dirUrl = place ? `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}` : null;
-            return `
-              <div class="relative bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/70">
-                <div class="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#c81e32] border-2 border-[#f2f2f7]"></div>
-                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">⏰ ${stop.time}</span>
-                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${stop.indoor ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${stop.indoor ? '☔ Interior' : '🌤️ Exterior'}</span>
+      `;
+
+      const stopsHtml = (day.stops || []).length === 0
+        ? `<div class="bg-white rounded-2xl p-6 text-center text-slate-400 text-xs font-semibold border border-dashed border-slate-300">No hay paradas en este día. Pulsa "+ Añadir parada" para crear una.</div>`
+        : `
+          <div class="relative pl-5 space-y-3.5 before:content-[''] before:absolute before:left-[7px] before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-300">
+            ${day.stops.map((stop, idx) => {
+              const place = stop.placeId ? PLACES.find(p => p.id === stop.placeId) : null;
+              const dirUrl = place ? `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}` : null;
+              return `
+                <div class="relative bg-white rounded-2xl p-3.5 shadow-sm border ${isEditingItinerary ? 'border-amber-300' : 'border-slate-200/70'}">
+                  <div class="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#c81e32] border-2 border-[#f2f2f7]"></div>
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold">⏰ ${escapeHtml(stop.time)}</span>
+                      <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${stop.indoor ? 'bg-sky-100 text-sky-900' : 'bg-emerald-100 text-emerald-900'}">${stop.indoor ? '☔ Interior' : '🌤️ Exterior'}</span>
+                    </div>
+                    ${isEditingItinerary ? `
+                      <div class="flex items-center gap-1">
+                        <button onclick="moveStop('${day.id}', ${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-30 active:scale-90 transition" title="Subir">↑</button>
+                        <button onclick="moveStop('${day.id}', ${idx}, 1)" ${idx === day.stops.length - 1 ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold disabled:opacity-30 active:scale-90 transition" title="Bajar">↓</button>
+                        <button onclick="openStopEditor('${day.id}', ${idx})" class="px-2 h-7 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold active:scale-90 transition" title="Editar">✏️</button>
+                        <button onclick="deleteStop('${day.id}', ${idx})" class="w-7 h-7 rounded-lg bg-red-50 text-red-600 text-xs font-bold active:scale-90 transition" title="Eliminar">🗑️</button>
+                      </div>
+                    ` : (stop.badge ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-200">${escapeHtml(stop.badge)}</span>` : '')}
                   </div>
-                  ${stop.badge ? `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold border border-amber-200">${stop.badge}</span>` : ''}
+                  <h3 class="text-[15px] font-bold text-slate-900 leading-snug">${escapeHtml(stop.title)}</h3>
+                  ${stop.desc ? `<p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(stop.desc)}</p>` : ''}
+                  ${stop.metro ? `
+                    <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold flex items-center gap-1.5">
+                      <span>🚇</span><span>${escapeHtml(stop.metro)}</span>
+                    </div>
+                  ` : ''}
+                  ${place && !isEditingItinerary ? `
+                    <div class="mt-2.5 flex items-center gap-2">
+                      <button onclick="focusPlaceOnMap('${place.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-900 text-xs font-bold active:scale-95 transition">📍 Ver en mapa</button>
+                      <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-[#1a73e8] text-white text-xs font-bold active:scale-95 transition">🧭 Cómo llegar</a>
+                    </div>
+                  ` : ''}
                 </div>
-                <h3 class="text-[15px] font-bold text-slate-900 leading-snug">${stop.title}</h3>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${stop.desc}</p>
-                <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-semibold flex items-center gap-1.5">
-                  <span>🚇</span><span>${stop.metro}</span>
-                </div>
-                ${place ? `
-                  <div class="mt-2.5 flex items-center gap-2">
-                    <button onclick="focusPlaceOnMap('${place.id}')" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-900 text-xs font-bold active:scale-95 transition">📍 Ver en mapa</button>
-                    <a href="${dirUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-[#1a73e8] text-white text-xs font-bold active:scale-95 transition">🧭 Cómo llegar</a>
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
+              `;
+            }).join('')}
+          </div>
+        `;
+
+      const footerActions = `
+        <div class="mt-4 space-y-2">
+          <button onclick="openStopEditor('${day.id}', -1)" class="w-full py-2.5 px-4 rounded-2xl bg-white border border-slate-300 text-slate-800 text-xs font-extrabold shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
+            <span>＋</span>
+            <span>Añadir parada a ${escapeHtml(day.short)}</span>
+          </button>
+          ${isEditingItinerary ? `
+            <button onclick="resetCurrentDay()" class="w-full py-2 px-4 rounded-xl text-slate-500 text-[11px] font-semibold active:scale-95 transition">
+              ↺ Restaurar ${escapeHtml(day.short)} a la versión original
+            </button>
+          ` : ''}
         </div>
       `;
+
+      document.getElementById('itinerary-content').innerHTML = headerBlock + stopsHtml + footerActions;
     }
 
     // =========================================================================
@@ -1820,9 +2150,10 @@
                 ${p.indoor ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-900">☔ Interior</span>` : ''}
               </div>
               <p class="text-xs text-slate-600 mt-1 leading-relaxed">${p.notes}</p>
-              <div class="mt-2 flex items-center gap-2">
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
                 <button onclick="focusPlaceOnMap('${p.id}')" class="px-2.5 py-1 rounded-lg bg-[#0f172a] text-white text-[11px] font-semibold active:scale-95 transition">📍 Mapa</button>
                 <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-[#1a73e8] text-white text-[11px] font-semibold active:scale-95 transition">🧭 Cómo llegar</a>
+                <button onclick="addPlaceToItinerary('${p.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-200 text-[11px] font-bold active:scale-95 transition">📅 + Itinerario</button>
               </div>
             </div>
           </div>
@@ -2143,6 +2474,7 @@
     // JSON Backup & Sync
     function exportBackup() {
       const payload = {
+        itinerary: ITINERARY,
         hotels: hotelsData,
         bookings: bookingsData,
         checklist: checklistData,
@@ -2170,6 +2502,10 @@
       }
       try {
         const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.itinerary) && parsed.itinerary.length > 0) {
+          ITINERARY = parsed.itinerary;
+          saveData(STORE_KEYS.itinerary, ITINERARY);
+        }
         if (parsed.hotels) { hotelsData = parsed.hotels; saveData(STORE_KEYS.hotels, hotelsData); }
         if (parsed.bookings) { bookingsData = parsed.bookings; saveData(STORE_KEYS.bookings, bookingsData); }
         if (parsed.checklist) { checklistData = parsed.checklist; saveData(STORE_KEYS.checklist, checklistData); }
@@ -2177,6 +2513,10 @@
         if (parsed.visited) { visitedSet = new Set(parsed.visited); saveData(STORE_KEYS.visited, parsed.visited); }
         if (parsed.rate) { document.getElementById('calc-rate').value = parsed.rate; saveExchangeRate(); }
 
+        renderItineraryDays();
+        renderItineraryContent();
+        renderMapDayChips();
+        renderMapMarkers(false);
         populateHotelsForm();
         renderHotelPin();
         renderWallet();
@@ -2289,6 +2629,7 @@
           getSectionData: getLocalSectionData,
           applySectionData: applyRemoteSectionData,
           getAllSnapshot: () => ({
+            itinerary: ITINERARY,
             hotels: hotelsData,
             bookings: bookingsData,
             checklist: checklistData,
@@ -2298,6 +2639,7 @@
           }),
           applyAllSnapshot: (parsed) => {
             if (!parsed || typeof parsed !== 'object') return;
+            if (parsed.itinerary) applyRemoteSectionData('itinerary', parsed.itinerary);
             if (parsed.hotels) applyRemoteSectionData('hotels', parsed.hotels);
             if (parsed.bookings) applyRemoteSectionData('bookings', parsed.bookings);
             if (parsed.checklist) applyRemoteSectionData('checklist', parsed.checklist);
@@ -2328,6 +2670,7 @@
 
     function getLocalSectionData(section) {
       switch (section) {
+        case 'itinerary': return ITINERARY;
         case 'hotels': return hotelsData;
         case 'bookings': return bookingsData;
         case 'checklist': return checklistData;
@@ -2340,6 +2683,16 @@
 
     function applyRemoteSectionData(section, val) {
       switch (section) {
+        case 'itinerary':
+          if (Array.isArray(val) && val.length > 0) {
+            ITINERARY = val;
+            saveData(STORE_KEYS.itinerary, ITINERARY, true);
+            renderItineraryDays();
+            renderItineraryContent();
+            renderMapDayChips();
+            if (selectedMapDay !== 'all') renderMapMarkers(false);
+          }
+          break;
         case 'hotels':
           if (val && val.boston && val.nyc) {
             hotelsData = val;

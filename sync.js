@@ -14,6 +14,7 @@
   };
 
   const SECTION_LABELS = {
+    itinerary: 'Itinerario',
     hotels: 'Hoteles',
     bookings: 'Reservas',
     checklist: 'Checklist',

@@ -4,7 +4,7 @@
  * map tiles while keeping real-time cloud sync requests network-direct.
  * ========================================================================= */
 
-const SHELL_CACHE = 'viaje-eeuu-shell-v5';
+const SHELL_CACHE = 'viaje-eeuu-shell-v6';
 const CDN_CACHE = 'viaje-eeuu-cdn-v1';
 const TILE_CACHE = 'viaje-eeuu-tiles-v1';
 const MAX_CACHED_TILES = 300;
